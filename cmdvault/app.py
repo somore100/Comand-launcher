@@ -27,7 +27,7 @@ from .platform_utils import is_mac, is_windows
 from . import schedule_spec
 from .scheduling import set_entry_schedule
 from .settings_dialog import SettingsDialog
-from .terminals import run_entry, running_ids, stop_entry
+from .terminals import run_entry, running_ids, set_ui_poster, stop_entry
 from .theme import ALL_CATEGORY, COLOR_ACCENT, COLOR_BG, COLOR_GREEN, COLOR_PANEL, COLOR_RED, COLOR_ROW_ALT, COLOR_SELECT, COLOR_SIDEBAR, COLOR_SUBTEXT, COLOR_TEXT, COLOR_YELLOW, DEFAULT_ICON, FONT_HEADING, FONT_NORMAL, FONT_SMALL, FONT_TITLE, UNCATEGORIZED
 from .updates import check_for_update
 
@@ -35,7 +35,7 @@ from .updates import check_for_update
 # Main application
 # ---------------------------------------------------------------------------
 class CommandVault(tk.Tk):
-    def __init__(self):
+    def __init__(self, instance_lock="auto"):
         super().__init__()
         self.title("Command Vault")
         self.geometry("860x680")
@@ -48,11 +48,14 @@ class CommandVault(tk.Tk):
         self._log_queue = queue.Queue()
         self._main_thread_queue = queue.Queue()
         self._running_shown = set()
+        set_ui_poster(self._post_to_main_thread)
         self._hotkey_listener = None
         self._tray_icon = None
-        self._instance_lock_handle = acquire_single_instance_lock(
-            lambda: self._post_to_main_thread(self._show_window)
-        )
+        # main.py takes the lock BEFORE building the window (so two quick launches can't both start) and passes
+        # it in; created directly (tests), the app takes it itself.
+        if instance_lock == "auto":
+            instance_lock = acquire_single_instance_lock(lambda: self._post_to_main_thread(self._show_window))
+        self._instance_lock_handle = instance_lock
 
         self._build_style()
         self._build_layout()
@@ -505,7 +508,7 @@ class CommandVault(tk.Tk):
             name = var.get().strip()
             if name and name not in self.data["categories"]:
                 self.data["categories"].append(name)
-                save_data(self.data)
+                self._save()
                 self._refresh_categories()
             top.destroy()
 
@@ -676,7 +679,7 @@ class CommandVault(tk.Tk):
                 ok, msg = result if error is None else (False, str(error))
                 if ok:
                     entry["admin_rule_hash"] = digest
-                    save_data(self.data)
+                    self._save()
                     self._log(f'Allowed {len(plan["specs"])} sudo command(s) for "{entry["name"]}" without a password.')
                 else:
                     messagebox.showwarning("Administrator rights",
@@ -688,7 +691,7 @@ class CommandVault(tk.Tk):
                 ok, msg = result if error is None else (False, str(error))
                 if ok:
                     entry["admin_rule_hash"] = ""
-                    save_data(self.data)
+                    self._save()
                 else:
                     messagebox.showwarning("Administrator rights", f"Couldn't remove the old rule:\n\n{msg}")
             self._in_background(lambda: remove_rule(entry), removed)
@@ -712,7 +715,8 @@ class CommandVault(tk.Tk):
             self.data["commands"].append(dialog.result)
             if dialog.result["category"] not in self.data["categories"]:
                 self.data["categories"].append(dialog.result["category"])
-            save_data(self.data)
+            if not self._save():
+                return
             self._apply_admin(dialog.result)
             self._apply_autostart(dialog.result)
             self._apply_schedule(dialog.result)
@@ -729,7 +733,8 @@ class CommandVault(tk.Tk):
             self.data["commands"].append(entry)
             if entry["category"] not in self.data["categories"]:
                 self.data["categories"].append(entry["category"])
-        save_data(self.data)
+        if not self._save():
+            return
         for entry in dialog.result:
             self._apply_admin(entry)
             if entry.get("autostart"):
@@ -752,7 +757,8 @@ class CommandVault(tk.Tk):
             self.data["commands"][idx] = dialog.result
             if dialog.result["category"] not in self.data["categories"]:
                 self.data["categories"].append(dialog.result["category"])
-            save_data(self.data)
+            if not self._save():
+                return
             self._apply_admin(dialog.result)
             self._apply_autostart(dialog.result)
             self._apply_schedule(dialog.result)
@@ -767,7 +773,7 @@ class CommandVault(tk.Tk):
             return
         if messagebox.askyesno("Delete entry", f"Delete '{entry['name']}'?"):
             self.data["commands"] = [c for c in self.data["commands"] if c["id"] != entry["id"]]
-            save_data(self.data)
+            self._save()
             if entry.get("entry_type") == "routine":
                 for suffix in ("", "-test"):
                     try:
@@ -855,6 +861,19 @@ class CommandVault(tk.Tk):
             self._log(f'\u25A0 Stopping "{entry["name"]}"...')
         else:
             self._log(f'"{entry["name"]}" has no background run to stop (terminal windows are closed by hand).')
+
+    def _save(self):
+        """Saves the vault; on failure tells the user (a silent failure meant edits vanished on restart)."""
+        try:
+            save_data(self.data)
+            return True
+        except Exception as e:  # noqa: BLE001 - disk full, read-only folder, drive gone, ...
+            messagebox.showerror(
+                "Couldn't save",
+                f"Your change could NOT be saved:\n\n{e}\n\n"
+                "It is only in memory and will be lost when you close Command Vault. "
+                "Check that the data folder (Settings > Data Storage) exists and is writable.")
+            return False
 
     def _in_background(self, work, done=None):
         """Runs work() on a worker thread so the window stays responsive (pkexec's password prompt and

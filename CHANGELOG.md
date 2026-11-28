@@ -2,6 +2,20 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Changed
+
+* The Linux builds (AppImage, `.deb`, `.rpm`, Arch) are now an unpacked folder instead of a single self-extracting file, so Command Vault opens much faster, especially on busy or older machines (the single file had to unpack about 35 MB into /tmp on every launch). The packages install to `/opt/command-vault` with the `command-vault` command linked into `/usr/bin`.
+
+### Fixed
+
+* A change that couldn't be saved (read-only or missing data folder, full disk) used to vanish silently on restart. Command Vault now says so and doesn't apply the schedule/autostart/admin steps for a change it couldn't save.
+* A Silent-mode job whose output contained a byte that isn't valid text could hang forever with "running". Output is now decoded leniently and always drained.
+* Two quick launches could both start and one would overwrite the other's saved changes. The single-instance lock is now taken before anything loads, and the second launch hands over to the first and exits.
+* Open in Terminal: a command that fails quickly is no longer run a second time in another terminal, and starting a terminal no longer freezes the window.
+* "Open in Terminal" could report "Opened in terminal" while no window appeared. Command Vault now skips terminals that aren't installed, tries your desktop's own terminal first (Ptyxis, GNOME Console or gnome-terminal on GNOME; Konsole on KDE), and if a terminal exits with an error straight away it shows that error in the console and tries the next one.
+
 ## 1.8.1 - 2026-11-21
 
 ### Added

@@ -1,7 +1,34 @@
 """Command Vault entry point."""
 import sys
+import time
 from cmdvault.app import CommandVault
-from cmdvault.instance import notify_running_instance
+from cmdvault.instance import ALREADY_RUNNING, acquire_single_instance_lock, notify_running_instance
+
+
+def run_gui():
+    app_ref = {}
+
+    def on_show():
+        app = app_ref.get("app")
+        if app is not None:
+            app._post_to_main_thread(app._show_window)
+
+    # Take the single-instance lock first, before loading anything or opening a window. Checking for a
+    # running instance and THEN taking the lock left a gap where two quick launches both started, and the
+    # second one's saves overwrote the first's.
+    handle = acquire_single_instance_lock(on_show, strict=True)
+    if handle is ALREADY_RUNNING:
+        # The other instance may still be starting up and publishing its port; give it a moment.
+        for _ in range(20):
+            if notify_running_instance():
+                return 0
+            time.sleep(0.15)
+        print("Command Vault is already running but did not respond.", file=sys.stderr)
+        return 1
+    app = CommandVault(instance_lock=handle)
+    app_ref["app"] = app
+    app.mainloop()
+    return 0
 
 
 if __name__ == "__main__":
@@ -9,9 +36,4 @@ if __name__ == "__main__":
         # Headless Model Context Protocol server for AI assistants (see cmdvault/mcp_server.py).
         from cmdvault.mcp_server import serve
         sys.exit(serve())
-    if notify_running_instance():
-        # Another instance is already running and has been asked to raise
-        # its window -- nothing more for this process to do.
-        sys.exit(0)
-    app = CommandVault()
-    app.mainloop()
+    sys.exit(run_gui())

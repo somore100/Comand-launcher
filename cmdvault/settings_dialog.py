@@ -450,7 +450,8 @@ class SettingsDialog(tk.Toplevel):
         if ok:
             for entry in self.master_app.data.get("commands", []):
                 entry["admin_rule_hash"] = ""
-            save_data(self.master_app.data)
+            if not self.master_app._save():
+                return
             cfg = _load_config()
             cfg.pop("stale_admin_rules", None)
             _save_config(cfg)

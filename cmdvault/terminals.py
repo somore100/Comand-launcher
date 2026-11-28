@@ -3,7 +3,9 @@ from tkinter import messagebox
 import json
 import os
 import shlex
+import shutil
 import subprocess
+import tempfile
 import threading
 from .browser import prefix_exec_cmd
 from .data import _load_config
@@ -65,8 +67,57 @@ def get_terminal_builders():
             builders.append(custom_terminal_builder(template))
     elif pref in NAMED_LINUX_TERMINALS:
         builders.append(NAMED_LINUX_TERMINALS[pref])
-    builders.extend(TERMINAL_BUILDERS)
+    builders.extend(_ordered_for_desktop(TERMINAL_BUILDERS))
     return builders
+
+
+def _program_of(builder):
+    try:
+        return builder("true")[0]
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _ordered_for_desktop(builders):
+    """On GNOME the desktop's own terminal (Ptyxis on current Fedora, GNOME Console, gnome-terminal) goes
+    first; on KDE it is Konsole. Terminals that aren't installed are tried last, not first."""
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").upper()
+    if "GNOME" in desktop:
+        prefer = ["ptyxis", "kgx", "gnome-terminal"]
+    elif "KDE" in desktop:
+        prefer = ["konsole"]
+    elif "XFCE" in desktop:
+        prefer = ["xfce4-terminal"]
+    else:
+        prefer = []
+    rank = {name: i for i, name in enumerate(prefer)}
+    return sorted(builders, key=lambda b: (rank.get(_program_of(b), len(prefer)),))
+
+
+def launch_in_terminal(builder, exec_cmd, working_dir, env):
+    """Starts one terminal. Returns (True, "") if it came up, or (False, reason) if it is missing or
+    exited with an error straight away, so the caller can try the next one."""
+    argv = builder(exec_cmd)
+    if not argv or shutil.which(argv[0]) is None:
+        return False, f"{argv[0] if argv else '?'} is not installed"
+    if os.name == "nt":
+        subprocess.Popen(argv, cwd=working_dir, env=env)  # unchanged on Windows
+        return True, ""
+    with tempfile.TemporaryFile("w+") as errfile:  # a file, not a pipe: a long-lived terminal can't block on it
+        proc = subprocess.Popen(argv, cwd=working_dir, env=env, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=errfile, text=True)
+        try:
+            code = proc.wait(timeout=0.5)
+        except subprocess.TimeoutExpired:
+            return True, ""  # still running: a terminal window that stays open
+        errfile.seek(0)
+        err = errfile.read().strip().splitlines()
+        if code == 0 or not err:
+            # Exit 0 = handed to an already-running terminal app. A non-zero exit with nothing printed is
+            # the user's own command's exit code coming back through (foot does this): the terminal worked,
+            # so do NOT try another one -- that would run the command a second time.
+            return True, ""
+    return False, f"{argv[0]} exited with code {code}" + (f": {err[-1]}" if err else "")
 
 
 APPIMAGE_RUNTIME_ENV_VARS = ("APPIMAGE", "APPDIR", "ARGV0", "OWD")
@@ -200,6 +251,8 @@ def run_entry(entry, log=None):
                 stdin=subprocess.DEVNULL,
                 start_new_session=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",  # one odd byte in the output must not stop us reading (the job would hang on a full pipe)
                 bufsize=1,
             )
         except Exception as e:
@@ -218,6 +271,12 @@ def run_entry(entry, log=None):
                     emit(f'  [{entry_name}] {line.rstrip()}')
             except Exception:
                 pass
+            finally:
+                try:  # keep draining so the job can never block on a full pipe
+                    while proc.stdout.read(65536):
+                        pass
+                except Exception:
+                    pass
             code = proc.wait()
             with _RUNNING_LOCK:
                 procs = _RUNNING.get(entry_id, [])
@@ -229,16 +288,47 @@ def run_entry(entry, log=None):
         threading.Thread(target=reader, daemon=True).start()
         return
 
+    def open_terminal():
+        _open_in_terminal(exec_cmd, working_dir, entry_name, emit)
+    threading.Thread(target=open_terminal, daemon=True).start()  # a launch can take up to ~0.5 s per terminal tried
+    return
+
+
+_ui_poster = None
+
+
+def set_ui_poster(fn):
+    """The app registers a function that runs a callable on the Tk thread, so dialogs from worker threads are safe."""
+    global _ui_poster
+    _ui_poster = fn
+
+
+def _on_ui_thread(fn):
+    if _ui_poster:
+        _ui_poster(fn)
+    else:
+        fn()
+
+
+def _open_in_terminal(exec_cmd, working_dir, entry_name, emit):
+    problems = []
     for builder in get_terminal_builders():
         try:
-            subprocess.Popen(builder(exec_cmd), cwd=working_dir, env=child_process_env())
-            emit(f'  \u2192 Opened in terminal')
+            ok, why = launch_in_terminal(builder, exec_cmd, working_dir, child_process_env())
+        except (OSError, ValueError) as e:
+            ok, why = False, str(e)
+        if ok:
+            emit('  \u2192 Opened in terminal')
             return
-        except (FileNotFoundError, ValueError):
-            continue
+        if "is not installed" not in why:
+            problems.append(why)
+            emit(f'  \u26A0 {why} \u2014 trying another terminal')
 
     emit(f'  \u2717 No terminal found for "{entry_name}"')
-    messagebox.showerror("No terminal found", "No supported terminal emulator was found on this system.")
+    message = ("No supported terminal emulator could be started on this system."
+               + ("\n\n" + "\n".join(problems) if problems else "")
+               + "\n\nYou can pick one in Settings > Terminal.")
+    _on_ui_thread(lambda: messagebox.showerror("No terminal found", message))
 
 
 # ---------------------------------------------------------------------------

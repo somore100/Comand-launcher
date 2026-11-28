@@ -70,3 +70,52 @@ def test_schedule_changes_do_not_overlap(monkeypatch):
     for t in threads:
         t.join()
     assert not overlaps
+
+
+@posix_only
+def test_launch_in_terminal_reports_missing_and_failing_terminals():
+    env = os.environ.copy()
+    ok, why = cv_terminals.launch_in_terminal(lambda c: ["no-such-terminal-xyz", c], "echo", None, env)
+    assert not ok and "not installed" in why
+    ok, why = cv_terminals.launch_in_terminal(lambda c: ["sh", "-c", "echo boom >&2; exit 3"], "echo", None, env)
+    assert not ok and "code 3" in why and "boom" in why
+    ok, _ = cv_terminals.launch_in_terminal(lambda c: ["sh", "-c", "exit 0"], "echo", None, env)
+    assert ok
+    # A silent non-zero exit is the user's own command's exit code coming back through the terminal (foot does
+    # this): the terminal worked, so no other terminal may be tried (it would run the command twice).
+    ok, _ = cv_terminals.launch_in_terminal(lambda c: ["sh", "-c", "exit 3"], "echo", None, env)
+    assert ok
+    ok, _ = cv_terminals.launch_in_terminal(lambda c: ["sleep", "2"], "echo", None, env)
+    assert ok  # still running after the short wait = it came up
+
+
+def test_terminals_are_ordered_for_the_desktop(monkeypatch):
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "GNOME")
+    order = [cv_terminals._program_of(b) for b in cv_terminals._ordered_for_desktop(cv_terminals.TERMINAL_BUILDERS)]
+    assert order[:3] == ["ptyxis", "kgx", "gnome-terminal"]
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")
+    order = [cv_terminals._program_of(b) for b in cv_terminals._ordered_for_desktop(cv_terminals.TERMINAL_BUILDERS)]
+    assert order[0] == "konsole"
+
+
+@posix_only
+def test_silent_run_survives_non_utf8_output_and_finishes():
+    entry = {"id": "bg-test-3", "name": "Binary", "run_mode": "silent", "entry_type": "command", "admin_mode": "off",
+             "command": "printf 'a\\377b\\n'; head -c 300000 /dev/zero | tr '\\0' x; echo; echo done"}
+    messages = []
+    cv_terminals.run_entry(entry, log=messages.append)
+    assert _wait_for(lambda: any("finished (exit code 0)" in m for m in messages), 15)
+    assert any("done" in m for m in messages)
+
+
+@posix_only
+def test_second_instance_lock_is_reported_as_already_running(tmp_path, monkeypatch):
+    from cmdvault import instance as cv_instance
+    monkeypatch.setattr(cv_instance, "app_config_dir", lambda: str(tmp_path))
+    first = cv_instance.acquire_single_instance_lock(lambda: None, strict=True)
+    try:
+        assert first not in (None, cv_instance.ALREADY_RUNNING)
+        assert cv_instance.acquire_single_instance_lock(lambda: None, strict=True) is cv_instance.ALREADY_RUNNING
+        assert cv_instance.acquire_single_instance_lock(lambda: None) is None  # old behaviour unchanged
+    finally:
+        cv_instance.release_single_instance_lock(first)

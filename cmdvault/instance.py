@@ -88,7 +88,10 @@ def notify_running_instance():
         return False
 
 
-def acquire_single_instance_lock(on_show):
+ALREADY_RUNNING = "already-running"
+
+
+def acquire_single_instance_lock(on_show, strict=False):
     """Takes the exclusive lock file, starts a background TCP server on an
     OS-assigned port, and publishes {port, token} in the lock file for
     later launches to find via notify_running_instance(). Calls on_show()
@@ -110,7 +113,8 @@ def acquire_single_instance_lock(on_show):
     lock_file = open(lock_path, "a+")
     if not _lock_file_exclusive(lock_file):
         lock_file.close()
-        return None
+        # strict: tell the caller another instance really holds the lock (it must not start a second one)
+        return ALREADY_RUNNING if strict else None
 
     if not is_windows():
         try:

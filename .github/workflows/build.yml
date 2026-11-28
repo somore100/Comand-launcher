@@ -32,7 +32,7 @@ jobs:
 
       - name: Build binary with PyInstaller
         run: |
-          pyinstaller --onefile --windowed --name CommandVault --icon packaging/icon.ico \
+          pyinstaller --noconfirm --onedir --windowed --name CommandVault --icon packaging/icon.ico \
             --hidden-import pynput.keyboard._xorg \
             --hidden-import pynput.mouse._xorg \
             --hidden-import pystray._xorg \
@@ -40,17 +40,17 @@ jobs:
 
       - name: Assemble AppDir
         run: |
-          mkdir -p CommandVault.AppDir/usr/bin
-          cp dist/CommandVault CommandVault.AppDir/usr/bin/
+          # A folder build starts much faster than a single file, which has to unpack ~35 MB on every launch.
+          mkdir -p CommandVault.AppDir/usr/lib
+          cp -r dist/CommandVault CommandVault.AppDir/usr/lib/CommandVault
           cp packaging/icon.png CommandVault.AppDir/command-vault.png
           cp packaging/command-vault.desktop CommandVault.AppDir/command-vault.desktop
           cat > CommandVault.AppDir/AppRun << 'EOF'
           #!/bin/bash
           HERE="$(dirname "$(readlink -f "${0}")")"
-          export PATH="${HERE}/usr/bin:${PATH}"
-          exec "${HERE}/usr/bin/CommandVault" "$@"
+          exec "${HERE}/usr/lib/CommandVault/CommandVault" "$@"
           EOF
-          chmod +x CommandVault.AppDir/AppRun CommandVault.AppDir/usr/bin/CommandVault
+          chmod +x CommandVault.AppDir/AppRun CommandVault.AppDir/usr/lib/CommandVault/CommandVault
 
       - name: Download appimagetool
         run: |
@@ -66,8 +66,9 @@ jobs:
           sudo apt-get install -y ruby rpm libarchive-tools zstd
           sudo gem install --no-document fpm
           VERSION=$(python3 -c "import re;print(re.search(r'APP_VERSION = \"([^\"]+)\"', open('cmdvault/config.py').read()).group(1))")
-          mkdir -p pkgroot/usr/bin pkgroot/usr/share/applications pkgroot/usr/share/icons/hicolor/256x256/apps
-          install -m755 dist/CommandVault pkgroot/usr/bin/command-vault
+          mkdir -p pkgroot/usr/bin pkgroot/opt pkgroot/usr/share/applications pkgroot/usr/share/icons/hicolor/256x256/apps
+          cp -r dist/CommandVault pkgroot/opt/command-vault
+          ln -s /opt/command-vault/CommandVault pkgroot/usr/bin/command-vault
           sed -e 's|^Exec=.*|Exec=command-vault|' -e 's|^Icon=.*|Icon=command-vault|' \
             packaging/command-vault.desktop > pkgroot/usr/share/applications/command-vault.desktop
           install -m644 packaging/icon.png pkgroot/usr/share/icons/hicolor/256x256/apps/command-vault.png

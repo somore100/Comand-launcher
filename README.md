@@ -56,8 +56,8 @@ Builds are automated via GitHub Actions (see [`.github/workflows/build.yml`](.gi
 **Linux:**
 ```bash
 pip install pyinstaller
-pyinstaller --onefile --windowed --name CommandVault --icon packaging/icon.ico main.py
-# then wrap dist/CommandVault into an AppImage using appimagetool + packaging/command-vault.desktop
+pyinstaller --noconfirm --onedir --windowed --name CommandVault --icon packaging/icon.ico main.py
+# then wrap the dist/CommandVault folder into an AppImage using appimagetool + packaging/command-vault.desktop
 ```
 
 **Windows:**
