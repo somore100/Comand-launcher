@@ -2,7 +2,7 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 1.8.2 - 2026-11-28
 
 ### Changed
 
