@@ -13,7 +13,7 @@
   <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue" />
 </p>
 
-Command Vault is a small, free desktop app for saving, organizing and running the commands, scripts and programs you use over and over. Instead of digging through shell history, `cd`-ing into the right folder and retyping a long command, you save it once, give it a name, and run it with one click, in a terminal window or silently in the background.
+Command Vault is a free, open-source desktop app for people who keep retyping the same commands. Save a command, script or program once, give it a name and a working directory, and run it with one click in a terminal window or silently in the background. It can ask you for values before each run (for example a commit message), run entries on a schedule or at login, and, if you choose, let an AI assistant run the entries you allow. Written in Python with Tkinter; your data is one JSON file on your own disk.
 
 <p align="center">
   <img width="49%" alt="Command Vault main window" src="https://github.com/user-attachments/assets/a066ba84-a7d9-4d5c-83b8-f29367e4acf7" />
