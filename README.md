@@ -14,12 +14,6 @@
 </p>
 
 Command Vault is a free, open-source desktop app for people who keep retyping the same commands. Save a command, script or program once, give it a name and a working directory, and run it with one click in a terminal window or silently in the background. It can ask you for values before each run (for example a commit message), run entries on a schedule or at login, and, if you choose, let an AI assistant run the entries you allow. Written in Python with Tkinter; your data is one JSON file on your own disk.
-
-<p align="center">
-  <img width="49%" alt="Command Vault main window" src="https://github.com/user-attachments/assets/a066ba84-a7d9-4d5c-83b8-f29367e4acf7" />
-  <img width="49%" alt="Command Vault entry settings" src="https://github.com/user-attachments/assets/6190c615-2150-48ca-8af9-fc6eb32b748a" />
-</p>
-
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
   <rect width="1280" height="640" fill="#1e1e2e"/>
   <rect x="0" y="0" width="1280" height="8" fill="#89b4fa"/>
@@ -45,6 +39,10 @@ Command Vault is a free, open-source desktop app for people who keep retyping th
   </g>
   <text x="96" y="590" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="26" fill="#89b4fa">Free and open source · Linux · Windows · macOS</text>
 </svg>
+<p align="center">
+  <img width="49%" alt="Command Vault main window" src="https://github.com/user-attachments/assets/a066ba84-a7d9-4d5c-83b8-f29367e4acf7" />
+  <img width="49%" alt="Command Vault entry settings" src="https://github.com/user-attachments/assets/6190c615-2150-48ca-8af9-fc6eb32b748a" />
+</p>
 
 
 <img width="1280" height="640" alt="social-preview" src="https://github.com/user-attachments/assets/683ce794-1211-4d15-8517-ec2b7e6e56e6" />
