@@ -137,3 +137,25 @@ def test_placeholder_labels_and_defaults():
     assert ph.fill_placeholders(cmd, {"src": "A", "dest": "B", "mode": "C"}) == "backup A B C A"
     # old syntax still works
     assert ph.extract_placeholders("echo {{who:world}}") == [("who", "world")]
+
+
+def test_mcp_rejects_path_traversal_and_fake_quotes():
+    entry = _entry("cat ~/notes/{{name}}")
+    for bad in ("../secret-key", "a/../../b", "/etc/passwd", "a\\b"):
+        with pytest.raises(mcp.ToolError):
+            mcp.check_inputs(entry, {"name": bad})
+    assert mcp.check_inputs(entry, {"name": "todo.txt"}) == {"name": "todo.txt"}
+    # doubled quotes do not put the value inside quotes: a space would split it into two arguments
+    with pytest.raises(mcp.ToolError):
+        mcp.check_inputs(_entry('tool ""{{x}}""'), {"x": "a -two"})
+    assert mcp.check_inputs(_entry("tool '{{x}}'"), {"x": "a b"}) == {"x": "a b"}
+
+
+def test_mcp_hides_entries_that_call_sudo():
+    data = {"commands": [
+        {"id": "a1", "name": "ok", "command": "echo hi", "ai_allowed": True},
+        {"id": "a2", "name": "root", "command": "sudo dnf update", "ai_allowed": True},
+        {"id": "a3", "name": "root2", "command": "echo x && pkexec ls", "ai_allowed": True},
+        {"id": "a4", "name": "fine", "command": "echo pseudo-sudoku", "ai_allowed": True},
+    ]}
+    assert [e["id"] for e in mcp.allowed_entries(data)] == ["a1", "a4"]

@@ -31,10 +31,10 @@ def test_intervals_in_cron_and_task_scheduler():
     f, _ = ss.make_spec("interval", "", 15)
     assert ss.cron_schedules(_entry(**f)) == [("*/15", "*", "*")]
     f, _ = ss.make_spec("interval", "", 120, "08:00", "18:00")
-    assert ss.cron_schedules(_entry(**f)) == [("0", "8-17/2", "*")]
+    assert ss.cron_schedules(_entry(**f)) == [("0", "8,10,12,14,16,18", "*")]
     f, _ = ss.make_spec("interval", "", 30, "08:00", "18:00")
     e = _entry(schedule_days=["MO"], **f)
-    assert ss.cron_schedules(e) == [("*/30", "8-17", "1")]
+    assert ss.cron_schedules(e) == [("0", "8-18", "1"), ("30", "8-17", "1")]
     assert ss.schtasks_jobs(e) == [("", ["/sc", "MINUTE", "/mo", "30", "/st", "08:00", "/et", "18:00"])]
     assert ss.summary(e) == "every 30 min 08:00-18:00"
 
@@ -60,3 +60,53 @@ def test_sanitize_turns_broken_schedules_off():
     assert bad["schedule_enabled"] is False
     ok = ss.sanitize({"schedule_enabled": True, "schedule_time": "07:05"})
     assert ok["schedule_enabled"] and ok["schedule_times"] == ["07:05"]
+
+
+def _fires(entry):
+    """Every (hour, minute) cron would run the entry, from the generated lines."""
+    def expand(field, lo, hi):
+        out = set()
+        for part in field.split(","):
+            if part == "*":
+                out |= set(range(lo, hi + 1))
+            elif part.startswith("*/"):
+                out |= set(range(lo, hi + 1, int(part[2:])))
+            elif "-" in part:
+                a, b = part.split("-")
+                out |= set(range(int(a), int(b) + 1))
+            else:
+                out.add(int(part))
+        return out
+    runs = set()
+    for minute, hour, _dow in ss.cron_schedules(entry):
+        runs |= {(h, m) for h in expand(hour, 0, 23) for m in expand(minute, 0, 59)}
+    return runs
+
+
+def test_interval_windows_never_run_outside_the_window():
+    # The cases the old hour-rounded cron lines got wrong (7 of 12 runs outside the window).
+    for minutes, start, end in ((10, "08:30", "09:15"), (30, "08:45", "17:15"), (120, "08:30", "18:15"),
+                                (1, "08:30", "09:15"), (15, "00:00", "23:59"), (60, "09:30", "12:30")):
+        f, error = ss.make_spec("interval", "", minutes, start, end)
+        assert not error, (minutes, start, end)
+        runs = _fires(_entry(**f))
+        lo = int(start[:2]) * 60 + int(start[3:])
+        hi = int(end[:2]) * 60 + int(end[3:])
+        assert runs, (minutes, start, end)
+        assert all(lo <= h * 60 + m <= hi for h, m in runs), (minutes, start, end, sorted(runs))
+        assert min(h * 60 + m for h, m in runs) == lo
+        times = sorted(h * 60 + m for h, m in runs)
+        assert all(b - a == minutes for a, b in zip(times, times[1:])), (minutes, start, end)
+
+
+def test_cron_marker_match_is_exact():
+    assert scheduling._cron_lines_without_marker(
+        ['0 1 * * * bash "/x" # command-vault-schedule:t1', '0 2 * * * bash "/y" # command-vault-schedule:t1x', "5 5 * * * mine"],
+        "t1") == ['0 2 * * * bash "/y" # command-vault-schedule:t1x', "5 5 * * * mine"]
+
+
+def test_bad_weekdays_and_fields_are_dropped_not_fatal():
+    e = ss.sanitize({"schedule_enabled": True, "schedule_days": ["MO", "XX", 5], "schedule_time": "09:00",
+                     "schedule_window_start": 8, "schedule_interval": None})
+    assert e["schedule_days"] == ["MO"] and e["schedule_window_start"] == ""
+    assert ss.sanitize({"schedule_days": "MO"})["schedule_days"] == []

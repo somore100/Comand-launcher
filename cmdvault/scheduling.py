@@ -75,8 +75,13 @@ def _cron_lines_without_marker(lines, entry_id):
     entry. Used both to remove a schedule and, remove-then-append, to
     replace one -- so an edited schedule never leaves a stale second line
     for the same entry behind."""
-    marker = _cron_marker(entry_id)
-    return [line for line in lines if marker not in line]
+    return [line for line in lines if not _owns(line, entry_id)]
+
+
+def _owns(line, entry_id):
+    """Our lines END with the marker; matching the end (not a substring) keeps entry 't1' from also claiming
+    the line of entry 't1x'."""
+    return line.rstrip().endswith(_cron_marker(entry_id))
 
 
 def _task_name(entry_id, suffix=""):
@@ -148,7 +153,7 @@ def entry_schedule_registered(entry_id):
     lines, available = _read_crontab_lines()
     if not available:
         return False
-    return any(_cron_marker(entry_id) in line for line in lines)
+    return any(_owns(line, entry_id) for line in lines)
 
 
 def set_entry_schedule(entry, enabled):
@@ -199,8 +204,9 @@ def _set_entry_schedule(entry, enabled):
         if not available:
             return
         new_lines = _cron_lines_without_marker(lines, entry_id)
-        if new_lines != lines:
-            _write_crontab_lines(new_lines)
+        if new_lines != lines and not _write_crontab_lines(new_lines):
+            raise RuntimeError("Couldn't update the crontab, so the old schedule may still be active. "
+                               "Check that cron is set up for your user.")
         return
 
     exec_cmd = apply_admin(entry, _exec_for(entry), silent=True, unattended=True)

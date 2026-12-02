@@ -41,15 +41,64 @@ def default_data_dir():
     return os.path.expanduser("~/.local/share/command-vault")
 
 
+def _warn(title, message):
+    try:
+        messagebox.showwarning(title, message)
+    except Exception:  # noqa: BLE001 - no Tk root yet (headless / MCP mode)
+        print(f"[{title}] {message}", file=sys.stderr)
+
+
 def _load_config():
     path = app_config_file()
-    if os.path.exists(path):
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        if isinstance(cfg, dict):
+            return cfg
+        problem = "it isn't a JSON object"
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        problem = str(e)
+    except OSError:
+        return {}  # unreadable right now: don't treat it as damaged
+    return _recover_config(path, problem)
+
+
+def _recover_config(path, problem):
+    """config.json is damaged (torn write, bad edit). Keep the bad file, recover the data folder path from it
+    if it is still readable, and say so -- silently falling back to the default folder made a custom vault
+    look empty and orphaned it."""
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        text = ""
+    recovered = {}
+    m = re.search(r'"data_dir"\s*:\s*("(?:[^"\\]|\\.)*")', text)
+    if m:
         try:
-            with open(path, "r") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, OSError):
+            candidate = json.loads(m.group(1))
+            if isinstance(candidate, str) and os.path.isdir(candidate):
+                recovered["data_dir"] = candidate
+        except ValueError:
             pass
-    return {}
+    quarantined = f"{path}.corrupted-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
+    try:
+        shutil.move(path, quarantined)
+    except OSError:
+        quarantined = None
+    try:
+        _save_config(recovered)
+    except OSError:
+        pass
+    _warn("Command Vault",
+          f"Command Vault's settings file was damaged ({problem}).\n\n"
+          + (f"The bad file was kept as:\n{quarantined}\n\n" if quarantined else "")
+          + (f"Your data folder was recovered: {recovered['data_dir']}" if recovered
+             else "Your data folder setting couldn't be recovered, so the default folder is used. If you had "
+                  "chosen a custom folder, set it again in Settings > Data Storage; your vault there is untouched."))
+    return recovered
 
 
 def _save_config(cfg):
@@ -72,14 +121,33 @@ def _save_config(cfg):
 # ---------------------------------------------------------------------------
 
 
+class DataFolderUnavailable(OSError):
+    """The configured data folder is missing or unusable (e.g. an unplugged drive)."""
+
+
+_DATA_DIR_OVERRIDE = None
+
+
+def use_default_data_dir_this_session():
+    """Start with the default folder for this run only; the saved setting is left alone."""
+    global _DATA_DIR_OVERRIDE
+    _DATA_DIR_OVERRIDE = default_data_dir()
+    os.makedirs(_DATA_DIR_OVERRIDE, exist_ok=True)
+
+
 def get_data_dir():
     """Returns the folder commands.json lives in, creating the organized
     default on first run (and migrating a legacy commands.json that used
-    to sit next to the script, if one is found)."""
+    to sit next to the script, if one is found). A custom folder that no longer
+    exists is NOT recreated: that is how an unplugged drive ended up as an empty
+    vault plus a stray local folder. DataFolderUnavailable is raised instead."""
+    if _DATA_DIR_OVERRIDE:
+        os.makedirs(_DATA_DIR_OVERRIDE, exist_ok=True)
+        return _DATA_DIR_OVERRIDE
     cfg = _load_config()
     data_dir = cfg.get("data_dir")
 
-    if not data_dir:
+    if not data_dir or not isinstance(data_dir, str):
         data_dir = default_data_dir()
         os.makedirs(data_dir, exist_ok=True)
 
@@ -93,8 +161,10 @@ def get_data_dir():
 
         cfg["data_dir"] = data_dir
         _save_config(cfg)
-    else:
-        os.makedirs(data_dir, exist_ok=True)
+    elif not os.path.isdir(data_dir):
+        raise DataFolderUnavailable(
+            f"Your data folder isn't available:\n{data_dir}\n\n"
+            "If it is on a drive or network share, connect it and try again.")
 
     return data_dir
 
@@ -106,11 +176,14 @@ def get_data_file():
 def set_data_dir(new_dir, move_existing=True):
     """Switch Command Vault's data folder, optionally moving the existing
     commands.json into the new location."""
-    old_file = get_data_file()
+    try:
+        old_file = get_data_file()
+    except DataFolderUnavailable:
+        old_file = None  # the old folder is gone; just point at the new one
     os.makedirs(new_dir, exist_ok=True)
     new_file = os.path.join(new_dir, "commands.json")
 
-    if move_existing and os.path.exists(old_file) and not os.path.exists(new_file):
+    if move_existing and old_file and os.path.exists(old_file) and not os.path.exists(new_file):
         shutil.move(old_file, new_file)
 
     cfg = _load_config()
@@ -141,6 +214,30 @@ def strip_persistence(data):
     return data
 
 
+_TEXT_FIELDS = {"working_dir": "", "category": UNCATEGORIZED, "icon": DEFAULT_ICON, "hotkey_display": "",
+                "hotkey_pynput": "", "browser_profile_dir": "", "admin_rule_hash": ""}
+_FLAG_FIELDS = ("autostart", "schedule_enabled", "browser_profile", "ai_allowed")
+_CHOICES = {"run_mode": ("terminal", "silent"), "entry_type": ("command", "appimage", "routine"),
+            "admin_mode": ("off", "ask", "remember")}
+
+
+def _coerce_entry_types(cmd):
+    """A hand-edited or imported vault can hold nulls and wrong types. One such field used to stop the app
+    starting (and Import saved the bad vault first). Anything of the wrong type falls back to its default."""
+    for key, default in _TEXT_FIELDS.items():
+        value = cmd.get(key)
+        if not isinstance(value, str) or (key == "category" and not value.strip()):
+            cmd[key] = default
+    for key in _FLAG_FIELDS:
+        if key in cmd and cmd[key] is not True and cmd[key] is not False:
+            cmd[key] = False
+    for key, allowed in _CHOICES.items():
+        if key in cmd and cmd[key] not in allowed:
+            cmd[key] = allowed[0]
+    if not isinstance(cmd.get("routine", {}), dict):
+        cmd["routine"] = {}
+
+
 def _normalize_vault_data(raw):
     """Shared normalization for a parsed commands.json payload: migrates the
     old flat-list format and fills in defaults for any fields added since
@@ -150,8 +247,10 @@ def _normalize_vault_data(raw):
         commands = []
         categories = set()
         for entry in raw:
-            name = entry.get("name", "").strip()
-            command = entry.get("command", "").strip()
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("name") or "").strip()
+            command = str(entry.get("command") or "").strip()
             if not name and not command:
                 continue  # drop empty legacy placeholder rows
             categories.add(UNCATEGORIZED)
@@ -165,6 +264,11 @@ def _normalize_vault_data(raw):
     raw.setdefault("settings", {})
     if not isinstance(raw["commands"], list):
         raw["commands"] = []
+    if not isinstance(raw["categories"], list):
+        raw["categories"] = []
+    raw["categories"] = [c for c in raw["categories"] if isinstance(c, str) and c.strip()]
+    if not isinstance(raw["settings"], dict):
+        raw["settings"] = {}
     raw["commands"] = [c for c in raw["commands"] if isinstance(c, dict)]
     seen_ids = set()
     for cmd in raw["commands"]:
@@ -176,6 +280,7 @@ def _normalize_vault_data(raw):
         for key in ("name", "command"):
             if not isinstance(cmd.get(key), str):
                 cmd[key] = "" if cmd.get(key) is None else str(cmd[key])
+        _coerce_entry_types(cmd)
         if not valid_schedule_time(cmd.get("schedule_time", "")):
             cmd["schedule_time"] = ""
             cmd["schedule_enabled"] = False

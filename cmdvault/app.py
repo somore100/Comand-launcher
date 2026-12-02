@@ -17,7 +17,7 @@ from .browser import browser_profile_path
 from .routine import routine_script_path
 from .privilege import ADMIN_REMEMBER, install_rule, plan_admin, remove_rule, rule_hash
 from .config import APP_VERSION
-from .data import _load_config, _save_config, load_data, save_data
+from .data import DataFolderUnavailable, _load_config, _save_config, load_data, save_data, use_default_data_dir_this_session
 from .bulk_dialog import BulkAddDialog
 from .entry_dialog import EntryDialog
 from .hotkeys import build_tray_image
@@ -43,7 +43,18 @@ class CommandVault(tk.Tk):
         self.configure(bg=COLOR_BG)
         self._set_window_icon()
 
-        self.data = load_data()
+        try:
+            self.data = load_data()
+        except DataFolderUnavailable as e:
+            if not messagebox.askyesno(
+                    "Data folder not available",
+                    f"{e}\n\nStart with the default folder for this session only? Your settings are not changed, "
+                    "and anything you save now goes to the default folder, not the missing one.\n\n"
+                    "Choose No to quit, connect the drive, and start again."):
+                self.destroy()
+                sys.exit(1)
+            use_default_data_dir_this_session()
+            self.data = load_data()
         self.selected_category = ALL_CATEGORY
         self._log_queue = queue.Queue()
         self._main_thread_queue = queue.Queue()
@@ -677,6 +688,21 @@ class CommandVault(tk.Tk):
 
             def installed(result, error):
                 ok, msg = result if error is None else (False, str(error))
+                current = next((c for c in self.data["commands"] if c["id"] == entry["id"]), None)
+                if ok and (current is None or current.get("admin_mode") != ADMIN_REMEMBER):
+                    # The entry was deleted (or switched off) while the password prompt was open: the rule that
+                    # just got installed would be orphaned. Take it out again.
+                    def undone(res, err, entry=entry):
+                        undone_ok = err is None and res and res[0]
+                        if not undone_ok:
+                            self._remember_stale_rule(entry)
+                            messagebox.showwarning(
+                                "Administrator rights",
+                                f"'{entry['name']}' was removed while its passwordless rule was being installed, and "
+                                "the rule could not be removed again. Remove it with Settings > "
+                                "\"Remove all passwordless rules\".")
+                    self._in_background(lambda: remove_rule(entry), undone)
+                    return
                 if ok:
                     entry["admin_rule_hash"] = digest
                     self._save()

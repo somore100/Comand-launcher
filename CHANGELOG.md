@@ -2,6 +2,18 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Fixed
+
+* A vault file (or an imported one) with a wrong-typed or null field, such as a null category, could stop Command Vault from starting. Bad fields now fall back to their defaults.
+* A damaged settings file (`config.json`) no longer silently forgets a custom data folder: the bad file is kept, the data folder is recovered from it when possible, and you are told.
+* If the data folder is missing (for example an unplugged drive), Command Vault asks instead of quietly showing an empty vault and creating a new folder. You can start with the default folder for that session only, or quit.
+* "Only between" schedule windows no longer run outside the window: cron lines are now generated for the exact run times (the old lines were rounded to whole hours). The end time is included.
+* Removing one entry's schedule can no longer remove another entry whose id starts the same; a failed crontab write when switching a schedule off is now reported; invalid weekday values no longer cause an error.
+* AI assistants (MCP): a timeout now kills the whole process group, output kept in memory is capped however much a command prints, values with `..` segments, a leading `/` or backslashes are rejected, a doubled-quote trick can no longer bypass the "spaces only inside quotes" check, and entries that call `sudo`/`pkexec`/`doas` are never exposed.
+* Deleting an entry (or turning off "Don't ask") while its passwordless sudo rule is still being installed no longer leaves an orphaned rule: it is removed again as soon as the install finishes.
+
 ## 1.8.2 - 2026-11-28
 
 ### Changed

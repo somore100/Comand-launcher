@@ -12,7 +12,8 @@ its Edit dialog. Tools:
 Deliberately NOT possible: creating, editing or deleting entries, running entries
 that need administrator rights, or running anything you haven't allowed. Input
 values from the AI are rejected if they contain shell syntax, so they can't change
-what the command does. Every AI run is appended to mcp-log.txt in Command Vault's
+what the command does (no shell characters, no leading "-", no absolute or ".." paths). Entries whose command
+calls sudo/pkexec/doas are never exposed. Every AI run is appended to mcp-log.txt in Command Vault's
 settings folder.
 """
 import json
@@ -20,6 +21,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime
 from .config import APP_NAME, APP_VERSION
@@ -72,10 +74,15 @@ class ToolError(Exception):
 # ---------------------------------------------------------------------------
 # Which entries are exposed
 # ---------------------------------------------------------------------------
+_ELEVATION_RE = re.compile(r"(?<![\w./-])(sudo|pkexec|doas)(?![\w-])")
+
+
 def allowed_entries(data):
-    """Entries the user opted in. Entries that need admin rights are never exposed."""
+    """Entries the user opted in. Entries that need admin rights are never exposed, and neither are entries
+    whose command calls sudo/pkexec/doas by hand (the admin setting is only 'off' for those)."""
     return [e for e in data.get("commands", [])
-            if e.get("ai_allowed") and e.get("admin_mode", "off") == "off"]
+            if e.get("ai_allowed") and e.get("admin_mode", "off") == "off"
+            and not _ELEVATION_RE.search(e.get("command", ""))]
 
 
 def find_entry(entries, ref):
@@ -104,17 +111,36 @@ def describe_entry(entry):
     }
 
 
+def _quote_state_at(command, index):
+    """Which quote ('\'' or '"') the shell would be inside at command[index], or None if outside any."""
+    state, i = None, 0
+    while i < index:
+        c = command[i]
+        if state is None:
+            if c == "\\":
+                i += 1  # escaped character
+            elif c in ("'", '"'):
+                state = c
+        elif state == '"':
+            if c == "\\":
+                i += 1
+            elif c == '"':
+                state = None
+        elif c == "'":
+            state = None
+        i += 1
+    return state
+
+
 def _always_quoted(command, name):
-    """True when every {{name}} in the command sits directly inside quotes, so
-    spaces in a value stay one argument."""
+    """True when every {{name}} in the command really sits inside quotes (tracked with the shell's own rules, so
+    '""{{x}}""' does not count), so spaces in a value stay one argument."""
     found = False
     for m in PLACEHOLDER_RE.finditer(command):
         if m.group(1) != name:
             continue
         found = True
-        before = command[:m.start()][-1:]
-        after = command[m.end():][:1]
-        if not (before in ("'", '"') and before == after):
+        if _quote_state_at(command, m.start()) is None:
             return False
     return found
 
@@ -132,7 +158,14 @@ def check_inputs(entry, inputs):
                         f"{', '.join(sorted(names)) or 'no inputs'}.")
     values = {}
     for name, default in wanted:
-        value = str(inputs.get(name, default))
+        if name not in inputs:
+            values[name] = default  # the user's own default is trusted
+            continue
+        value = str(inputs[name])
+        if "\\" in value or value.startswith("/") or ".." in re.split(r"[/\\]", value):
+            raise ToolError(f"The value for '{name}' looks like a path outside the command's own folder "
+                            f"(a leading '/', a '..' segment or a backslash); an assistant may only supply plain "
+                            f"words, names or URLs.")
         if value.startswith("-"):
             raise ToolError(f"The value for '{name}' starts with '-', which a program would read as an option.")
         if any(c.isspace() for c in value) and not _always_quoted(entry.get("command", ""), name):
@@ -177,23 +210,62 @@ def log_ai_run(entry, values, result):
         pass
 
 
+def _kill_group(proc):
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+        else:
+            import signal
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+    except (OSError, ProcessLookupError):
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
 def run_entry_headless(entry, values, timeout):
     working_dir = entry.get("working_dir") or None
     if working_dir and not os.path.isdir(working_dir):
         raise ToolError(f"Working directory not found: {working_dir}")
     cmd = build_command(entry, values)
     started = time.time()
+    proc = subprocess.Popen(cmd, shell=True, cwd=working_dir, env=_clean_env(), stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            start_new_session=(os.name != "nt"))
+    keep = MAX_OUTPUT * 4  # bytes: enough for MAX_OUTPUT characters of any text, bounded however much is printed
+    tail, total = bytearray(), [0]
+
+    def drain():
+        try:
+            while True:
+                chunk = proc.stdout.read(65536)
+                if not chunk:
+                    return
+                total[0] += len(chunk)
+                tail.extend(chunk)
+                if len(tail) > keep:
+                    del tail[:len(tail) - keep]
+        except (OSError, ValueError):
+            pass
+
+    reader = threading.Thread(target=drain, daemon=True)
+    reader.start()
+    timed_out = False
     try:
-        proc = subprocess.run(cmd, shell=True, cwd=working_dir, env=_clean_env(), stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True, errors="replace", timeout=timeout)
-        out = (proc.stdout or "") + (proc.stderr or "")
-        code, timed_out = proc.returncode, False
-    except subprocess.TimeoutExpired as e:
-        out = ((e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or ""))
-        code, timed_out = None, True
-    tail = out[-MAX_OUTPUT:]
-    return {"exit_code": code, "timed_out": timed_out, "seconds": round(time.time() - started, 1),
-            "output": tail, "output_truncated": len(out) > MAX_OUTPUT}
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        _kill_group(proc)  # the whole group: a shell's children used to keep running after the "timeout"
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+    reader.join(timeout=5)
+    text = bytes(tail).decode("utf-8", "replace")
+    return {"exit_code": None if timed_out else proc.returncode, "timed_out": timed_out,
+            "seconds": round(time.time() - started, 1), "output": text[-MAX_OUTPUT:],
+            "output_truncated": total[0] > len(tail) or len(text) > MAX_OUTPUT}
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +273,11 @@ def run_entry_headless(entry, values, timeout):
 # ---------------------------------------------------------------------------
 def call_tool(name, arguments, data=None):
     """Runs a tool; returns a JSON-able result or raises ToolError."""
-    data = data if data is not None else load_data()
+    if data is None:
+        try:
+            data = load_data()
+        except OSError as e:
+            raise ToolError(f"Command Vault's data folder isn't available: {e}")
     entries = allowed_entries(data)
     arguments = arguments or {}
     if name == "list_entries":

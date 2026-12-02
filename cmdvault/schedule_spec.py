@@ -89,6 +89,15 @@ def make_spec(mode, times_text="", interval_minutes=0, window_start="", window_e
 def sanitize(entry):
     """Makes an entry's schedule fields consistent (for vault load/import). Bad data turns the
     schedule off instead of raising."""
+    days = entry.get("schedule_days")
+    entry["schedule_days"] = [d for d in days if d in WEEKDAY_CODES] if isinstance(days, list) else []
+    for key in ("schedule_time", "schedule_window_start", "schedule_window_end"):
+        if not isinstance(entry.get(key, ""), str):
+            entry[key] = ""
+    if not isinstance(entry.get("schedule_times", []), list):
+        entry["schedule_times"] = []
+    if isinstance(entry.get("schedule_interval", 0), bool) or not isinstance(entry.get("schedule_interval", 0), (int, float, str)):
+        entry["schedule_interval"] = 0
     entry.setdefault("schedule_mode", MODE_TIMES)
     entry.setdefault("schedule_times", [])
     entry.setdefault("schedule_interval", 0)
@@ -134,13 +143,26 @@ def _dow(entry):
     return ",".join(str(WEEKDAY_CODES[d]) for d in days) if days else "*"
 
 
-def _hour_range(start, end):
-    """Cron hour field covering an 'HH:MM'-'HH:MM' window (whole hours; the end hour is included only
-    when the window ends past the top of the hour)."""
-    h1, h2 = int(start[:2]), int(end[:2])
-    if end[3:] == "00" and h2 > h1:
-        h2 -= 1
-    return h1, h2
+def _compress(numbers):
+    """[8, 9, 10, 14] -> '8-10,14' (cron list/range syntax)."""
+    numbers = sorted(set(numbers))
+    out, i = [], 0
+    while i < len(numbers):
+        j = i
+        while j + 1 < len(numbers) and numbers[j + 1] == numbers[j] + 1:
+            j += 1
+        out.append(str(numbers[i]) if i == j else f"{numbers[i]}-{numbers[j]}")
+        i = j + 1
+    return ",".join(out)
+
+
+def _window_run_times(entry):
+    """Exact (hour, minute) run times for an interval with an 'only between' window: the first run is at the
+    window start, then every interval, up to and including the window end."""
+    n = int(entry["schedule_interval"])
+    start = int(entry["schedule_window_start"][:2]) * 60 + int(entry["schedule_window_start"][3:])
+    end = int(entry["schedule_window_end"][:2]) * 60 + int(entry["schedule_window_end"][3:])
+    return [(t // 60, t % 60) for t in range(start, end + 1, n)]
 
 
 def cron_schedules(entry):
@@ -148,23 +170,22 @@ def cron_schedules(entry):
     dow = _dow(entry)
     if entry.get("schedule_mode") == MODE_INTERVAL:
         n = int(entry["schedule_interval"])
-        start, end = entry.get("schedule_window_start"), entry.get("schedule_window_end")
+        if entry.get("schedule_window_start"):
+            # Cron can't say "every 10 minutes between 08:30 and 09:15" with a step and an hour range, which
+            # ran jobs outside the window. List the exact times instead, grouping hours that share minutes.
+            by_minutes = {}
+            for hour, minute in _window_run_times(entry):
+                by_minutes.setdefault(minute, []).append(hour)
+            by_hours = {}
+            for minute, hours in by_minutes.items():
+                by_hours.setdefault(tuple(sorted(hours)), []).append(minute)
+            return [(_compress(minutes), _compress(hours), dow) for hours, minutes in by_hours.items()]
         if n < 60:
-            hour = "*"
-            if start:
-                h1, h2 = _hour_range(start, end)
-                hour = f"{h1}-{h2}"
-            return [(f"*/{n}" if n > 1 else "*", hour, dow)]
+            return [(f"*/{n}" if n > 1 else "*", "*", dow)]
         step = n // 60
-        minute = str(int(start[3:])) if start else "0"
         if step == 24:
-            return [(minute, str(int(start[:2])) if start else "0", dow)]
-        if start:
-            h1, h2 = _hour_range(start, end)
-            hour = f"{h1}-{h2}/{step}" if step > 1 else f"{h1}-{h2}"
-        else:
-            hour = f"*/{step}" if step > 1 else "*"
-        return [(minute, hour, dow)]
+            return [("0", "0", dow)]
+        return [("0", f"*/{step}" if step > 1 else "*", dow)]
     return [(str(int(t[3:])), str(int(t[:2])), dow) for t in entry_times(entry)]
 
 
