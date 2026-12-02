@@ -1,70 +1,126 @@
-# Command Vault
+<p align="center">
+  <img src="packaging/icon.png" alt="Command Vault logo" width="96" />
+</p>
 
-**A lightweight launcher for your own scripts, tools, and apps** — no more `cd`-ing into folders and running `./script.sh` by hand.
+<h1 align="center">Command Vault</h1>
 
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
-![License](https://img.shields.io/badge/license-MIT-green)
+<p align="center"><b>Your frequently used terminal commands, finally organized in one desktop app.</b></p>
 
-Save any command, script, or AppImage once, organize it by category, and launch it with one click — in a terminal or silently in the background.
+<p align="center">
+  <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/somore100/Comand-launcher" /></a>
+  <img alt="Platforms" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey" />
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green" />
+  <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-blue" />
+</p>
+
+Command Vault is a small, free desktop app for saving, organizing and running the commands, scripts and programs you use over and over. Instead of digging through shell history, `cd`-ing into the right folder and retyping a long command, you save it once, give it a name, and run it with one click, in a terminal window or silently in the background.
 
 <p align="center">
   <img width="49%" alt="Command Vault main window" src="https://github.com/user-attachments/assets/a066ba84-a7d9-4d5c-83b8-f29367e4acf7" />
   <img width="49%" alt="Command Vault entry settings" src="https://github.com/user-attachments/assets/6190c615-2150-48ca-8af9-fc6eb32b748a" />
 </p>
 
+## Why Command Vault?
+
+- You run the same `git`, `docker`, `npm run dev` or maintenance commands every day and keep losing them in your history.
+- You have a folder full of little `.sh` / `.bat` / `.py` scripts and can never remember which does what, or where it lives.
+- A command only works from a certain folder, so you keep running `cd` first.
+- You want something to run on a schedule or at login without learning cron or Task Scheduler.
+
+Command Vault keeps all of that in one searchable list. It is a plain Tk app with no required dependencies beyond Python's standard library, and your data is a single readable JSON file on your own disk. Command Vault has no telemetry: the only automatic network use is the optional update check, and anything else (the feedback form, the one-time automation setup) only happens when you start it.
+
 ## Features
 
-- **One-click launching** for shell commands, multi-line scripts, `.sh` / `.bat` / `.ps1` / `.py` files, and AppImages
-- **Categories** to organize tools (e.g. AI Tools, Dev Environments, Media)
-- **Custom icons** per entry, picked from a built-in emoji grid
-- **Working directory** support — no need to bake `cd` into your commands
-- **Terminal or silent mode** — open a terminal window, or run detached in the background
-- **Autostart** — launch Command Vault itself at login, and/or set individual entries to start automatically on boot (works independently of whether Command Vault is running)
-- **Pick Installed App** — browse your system's installed applications directly (`.desktop` files on Linux, Start Menu shortcuts on Windows) instead of hunting for paths
-- **Input boxes** — put `{{name:default|Question}}` in a command and Command Vault asks for the value before each run, with a live preview of the final command
-- **Schedules** — run at one or several times a day, or repeat every N minutes/hours (optionally only between two times), using the system scheduler (cron / Task Scheduler) so it works even when the app is closed; failed runs are flagged
-- **Stop and status** — silent runs show a running marker and can be stopped with one click
-- **Passwordless `sudo` per entry** (Linux/macOS) — an optional, tightly scoped rule instead of a stored password
-- **Routines** — automate a website (record clicks) or a desktop program without writing code
-- **AI assistants (MCP)** — optionally let an assistant such as Claude run the entries you allow (`command-vault --mcp`); nothing is exposed by default
-- **Configurable data storage** — commands are stored in an organized, OS-appropriate folder by default (`~/.local/share/command-vault` on Linux, `%APPDATA%\CommandVault` on Windows), and you can change the location from Settings
+**Everyday use**
+- **One-click launching** for shell commands, multi-line scripts, `.sh` / `.bat` / `.ps1` / `.py` files, programs and AppImages.
+- **Categories and search** to keep a long list tidy.
+- **Working directory per entry**, so you don't bake `cd` into your commands.
+- **Terminal or silent mode.** Open a terminal window, or run in the background with live output in the built-in console. Silent runs show a running marker and can be stopped with the Stop button.
+- **Input boxes.** Write `{{message}}` or `{{who:world|Who to greet?}}` in a command and Command Vault asks for the value before each run, with a live preview of the final command.
+- **Pick Installed App** to add a program from your system's installed applications.
+- **Custom icons**, and a choice of which terminal to use.
 
-## Downloads
+**Automation**
+- **Schedules.** Run at one or several times a day, or repeat every N minutes or hours (optionally only between two times). It uses cron (Linux/macOS) or Task Scheduler (Windows), so it works even when Command Vault is closed. Failed scheduled runs are flagged, and "Last run" shows the output.
+- **Run at startup**, for Command Vault itself and for individual entries.
+- **Global hotkeys** (needs the optional `pynput`/`pystray` packages).
+- **Routines.** Automate a website (record your clicks) or a Linux desktop program without writing code. Needs a one-time automation setup (Playwright).
+- **Optional passwordless `sudo` per entry** (Linux/macOS), as a narrowly scoped rule instead of a stored password. Off by default.
+- **AI assistants (MCP).** Optionally let an assistant such as Claude list and run only the entries you explicitly allow (`command-vault --mcp`). Nothing is exposed by default.
 
-Prebuilt binaries are attached to each [release](../../releases):
+**Keeping your data safe**
+- Atomic saves with an automatic backup, recovery from a damaged data file, and export/import of the whole vault.
+- A single data folder you can move (Settings > Data Storage).
 
-| Platform | File |
-|---|---|
-| Linux | `CommandVault-x86_64.AppImage` (make it executable with `chmod +x`), or `command-vault_<version>_amd64.deb`, `command-vault-<version>-1.x86_64.rpm`, `command-vault-<version>-1-x86_64.pkg.tar.zst` |
-| Windows | `CommandVault.exe` |
-| macOS | `CommandVault-macOS.dmg` (unsigned: right-click > Open the first time) |
+## Installation
 
-The Linux builds are made on Ubuntu 22.04, so they run on Ubuntu/Pop!_OS 22.04 and newer, Debian 12 and newer, and current Fedora. Each release includes a `SHA256SUMS` file to check your download.
+Download the file for your system from the [latest release](../../releases/latest). Each release also has a `SHA256SUMS` file to check your download.
 
-## Running from source
+| Platform | File | Notes |
+|---|---|---|
+| Linux (any distro) | `CommandVault-x86_64.AppImage` | `chmod +x CommandVault-x86_64.AppImage`, then run it |
+| Debian / Ubuntu / Pop!_OS | `command-vault_<version>_amd64.deb` | `sudo apt install ./command-vault_*_amd64.deb`, then run `command-vault` |
+| Fedora / RHEL | `command-vault-<version>-1.x86_64.rpm` | `sudo dnf install ./command-vault-*.rpm` |
+| Arch | `command-vault-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./command-vault-*.pkg.tar.zst` |
+| Windows | `CommandVault.exe` | Windows may show a SmartScreen warning because the app is not code-signed |
+| macOS | `CommandVault-macOS.dmg` | Not signed or notarized: right-click > Open the first time |
 
-Requires Python 3.9+ with Tk support (`python3-tk` on Debian/Ubuntu-based systems; bundled with the standard installer on Windows).
+The Linux builds are made on Ubuntu 22.04 and run on Ubuntu/Pop!_OS 22.04 and newer, Debian 12 and newer, and current Fedora.
+
+**Run from source** (Python 3.9+ with Tk; on Debian/Ubuntu install `python3-tk`):
 
 ```bash
+git clone https://github.com/somore100/Comand-launcher.git
+cd Comand-launcher
 python3 main.py
 ```
 
-## Building it yourself
+Optional extras for global hotkeys and the tray icon: `pip install pynput pystray`.
 
-Builds are automated via GitHub Actions (see [`.github/workflows/build.yml`](.github/workflows/build.yml)), which produces both the Linux AppImage and Windows exe on every tagged release (`vX.Y.Z`) or manual workflow run.
+## Quick start
 
-**Linux:**
-```bash
-pip install pyinstaller
-pyinstaller --noconfirm --onedir --windowed --name CommandVault --icon packaging/icon.ico main.py
-# then wrap the dist/CommandVault folder into an AppImage using appimagetool + packaging/command-vault.desktop
-```
+1. Open Command Vault and click **+ Add**.
+2. Give the entry a name, for example `Project status`.
+3. Type a command, for example `git status`.
+4. Set a **Working Directory**, the folder of your project.
+5. Save, select the entry, and click **Run**.
 
-**Windows:**
-```powershell
-pip install pyinstaller
-pyinstaller --onefile --windowed --name CommandVault --icon packaging/icon.ico main.py
-```
+Want it to ask for a value each time? Put an input box in the command: `git commit -m "{{message}}"`. Click **+ Add Input Box** in the dialog and Command Vault will ask for the message every time you run it.
+
+More examples are in [docs/USE_CASES.md](docs/USE_CASES.md).
+
+## Example use cases
+
+- **Git shortcuts:** `git status`, `git pull`, and a commit that asks you for the message.
+- **Local dev servers:** start `npm run dev` or `python3 -m http.server` in the right folder with one click.
+- **Maintenance:** a cleanup or backup script you run weekly, scheduled and logged.
+- **Many projects:** the same command in different folders, each with its own working directory.
+- **Background tools:** start a long-running program silently and stop it from the app.
+
+Walkthroughs, with warnings for commands that change or delete files, are in [docs/USE_CASES.md](docs/USE_CASES.md).
+
+> **Careful:** Command Vault runs whatever command you give it, with your permissions. A saved command can delete or overwrite files just like it can in a terminal. Read commands you copy from the internet, and test new ones in a harmless folder first.
+
+## Configuration
+
+- **Data location:** `~/.local/share/command-vault` on Linux, `%APPDATA%\CommandVault` on Windows. Change it in Settings > Data Storage.
+- **Terminal:** Settings lets you pick a terminal, or give a custom command template. Auto-detect is the default.
+- **Updates:** Settings > Updates checks GitHub for newer releases about once a day (you can turn it off). It only reads the release list and never downloads or installs anything by itself.
+- **Back up:** Settings > Data Storage has Export Vault and Import Vault.
+
+## Supported platforms
+
+| Platform | Status |
+|---|---|
+| Linux | Developed and tested on Fedora (GNOME) and Pop!_OS. Builds for other distros are provided, but not every distro or desktop has been tried. |
+| Windows | Builds are provided and the test suite runs on Windows in CI. Some features (scheduled-run status, administrator rights) have not been verified on a real Windows machine. |
+| macOS | Builds are provided and CI runs the tests. Some features (login startup, administrator rights) have not been verified on a real Mac. |
+
+If something doesn't work on your system, please [open an issue](../../issues/new/choose). That is the most useful thing you can do for the unverified parts.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md) for what is done, in progress and known to be unverified, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Architecture
 
@@ -156,11 +212,7 @@ class node_store,node_config,node_hotkeys,node_runstatus,node_feedback,node_os t
 
 ## Contributing
 
-Issues and pull requests are welcome — especially around packaging for additional platforms (e.g. a macOS build) or new launch modes.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the app and the tests. Testing on Windows and macOS, and on other Linux desktops, is especially valuable.
 
 ## Running the tests locally
 
@@ -170,3 +222,24 @@ scripts/run_tests.sh -k mcp   # extra arguments go to pytest
 ```
 
 On Windows run `scripts\run_tests.bat`. GUI smoke tests need a display; on a headless Linux box install `xvfb` and the script uses it automatically.
+
+## Building it yourself
+
+Builds are automated with GitHub Actions ([`.github/workflows/build.yml`](.github/workflows/build.yml)) on every version tag (`vX.Y.Z`) or manual run.
+
+**Linux:**
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm --onedir --windowed --name CommandVault --icon packaging/icon.ico main.py
+# then wrap the dist/CommandVault folder into an AppImage using appimagetool + packaging/command-vault.desktop
+```
+
+**Windows:**
+```powershell
+pip install pyinstaller
+pyinstaller --onefile --windowed --name CommandVault --icon packaging/icon.ico main.py
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

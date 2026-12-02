@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Vault - organize and run your terminal commands</title>
+<meta name="description" content="Command Vault is a free, open-source desktop app to save, organize and run your frequently used terminal commands, scripts and programs. For Linux, Windows and macOS.">
+<link rel="icon" href="logo.png">
+<meta property="og:title" content="Command Vault">
+<meta property="og:description" content="Stop typing the same commands. Start organizing them.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#ffffff; --panel:#f4f5f9; --text:#1b1d2a; --sub:#555a70; --accent:#2b5fd9; --accent-text:#ffffff; --line:#dfe2ec; --code:#eceef5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1e1e2e; --panel:#242438; --text:#cdd6f4; --sub:#a6adc8; --accent:#89b4fa; --accent-text:#181825; --line:#33344d; --code:#181825; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text);text-decoration:none}
+  .brand img{width:32px;height:32px}
+  nav a{margin-left:18px;color:var(--sub);text-decoration:none;font-size:15px}
+  nav a:hover{color:var(--text)}
+  .hero{padding:56px 0 40px;text-align:center}
+  h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;margin:0 0 16px}
+  .lead{max-width:680px;margin:0 auto 28px;color:var(--sub);font-size:1.1rem}
+  .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600;border:1px solid var(--line);color:var(--text);background:var(--panel)}
+  .btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:40px 0}
+  .shots img{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+  section{padding:36px 0}
+  h2{font-size:1.7rem;margin:0 0 20px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .card h3{margin:0 0 8px;font-size:1.05rem}
+  .card p{margin:0;color:var(--sub);font-size:.95rem}
+  pre,code{background:var(--code);border-radius:6px;font-family:ui-monospace,"DejaVu Sans Mono",Consolas,monospace;font-size:.9rem}
+  code{padding:2px 6px}
+  pre{padding:14px 16px;overflow-x:auto;margin:10px 0}
+  table{border-collapse:collapse;width:100%;font-size:.95rem}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--sub);font-weight:600}
+  .note{background:var(--panel);border-left:4px solid var(--accent);padding:12px 16px;border-radius:6px;color:var(--sub)}
+  footer{border-top:1px solid var(--line);padding:28px 0;margin-top:32px;color:var(--sub);font-size:.9rem;text-align:center}
+  @media (max-width:640px){ .shots{grid-template-columns:1fr} nav a{margin-left:12px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#"><img src="logo.png" alt="">Command Vault</a>
+    <nav><a href="#features">Features</a><a href="#install">Install</a><a href="https://github.com/somore100/Comand-launcher">GitHub</a></nav>
+  </header>
+
+  <div class="hero">
+    <h1>Stop typing the same commands.<br>Start organizing them.</h1>
+    <p class="lead">Command Vault is your personal desktop command manager. Save frequently used commands, organize workflows, configure working directories, and run everything when you need it.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/somore100/Comand-launcher/releases/latest">Download the latest release</a>
+      <a class="btn" href="https://github.com/somore100/Comand-launcher">View on GitHub</a>
+    </div>
+    <div class="shots">
+      <img src="https://github.com/user-attachments/assets/a066ba84-a7d9-4d5c-83b8-f29367e4acf7" alt="Command Vault main window showing a list of saved commands" loading="lazy">
+      <img src="https://github.com/user-attachments/assets/6190c615-2150-48ca-8af9-fc6eb32b748a" alt="The Edit Entry dialog with name, command, working directory and run mode" loading="lazy">
+    </div>
+  </div>
+
+  <section id="features">
+    <h2>What it does</h2>
+    <div class="cards">
+      <div class="card"><h3>One-click launching</h3><p>Shell commands, multi-line scripts, <code>.sh</code> <code>.bat</code> <code>.ps1</code> <code>.py</code> files, programs and AppImages, from one searchable list.</p></div>
+      <div class="card"><h3>Working directory per entry</h3><p>Set the folder once. No more <code>cd</code> before every command.</p></div>
+      <div class="card"><h3>Terminal or silent</h3><p>Open a terminal window, or run in the background with live output and a Stop button.</p></div>
+      <div class="card"><h3>Input boxes</h3><p>Write <code>{{message}}</code> in a command and it asks for the value each run, with a preview of the final command.</p></div>
+      <div class="card"><h3>Schedules and startup</h3><p>Run at set times, repeat every N minutes or hours, or at login. Uses cron or Task Scheduler, so it works with the app closed.</p></div>
+      <div class="card"><h3>Categories and search</h3><p>Keep dozens of commands tidy and find the right one fast.</p></div>
+      <div class="card"><h3>Your data stays yours</h3><p>One readable JSON file on your disk, atomic saves, automatic backup, export and import.</p></div>
+      <div class="card"><h3>Optional AI access</h3><p>Let an assistant such as Claude run only the entries you explicitly allow, through a built-in MCP server. Off by default.</p></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Get started</h2>
+    <table>
+      <tr><th>Platform</th><th>Download and run</th></tr>
+      <tr><td>Linux (any)</td><td>AppImage: <code>chmod +x CommandVault-x86_64.AppImage</code>, then run it</td></tr>
+      <tr><td>Debian, Ubuntu, Pop!_OS</td><td><code>sudo apt install ./command-vault_*_amd64.deb</code></td></tr>
+      <tr><td>Fedora</td><td><code>sudo dnf install ./command-vault-*.rpm</code></td></tr>
+      <tr><td>Arch</td><td><code>sudo pacman -U ./command-vault-*.pkg.tar.zst</code></td></tr>
+      <tr><td>Windows</td><td><code>CommandVault.exe</code> (not code-signed, so SmartScreen may warn)</td></tr>
+      <tr><td>macOS</td><td><code>CommandVault-macOS.dmg</code> (not notarized: right-click, Open, the first time)</td></tr>
+    </table>
+    <p>Files are on the <a href="https://github.com/somore100/Comand-launcher/releases/latest">latest release page</a>, with a <code>SHA256SUMS</code> file to check them. Or run from source with Python 3.9+ and Tk:</p>
+<pre>git clone https://github.com/somore100/Comand-launcher.git
+cd Comand-launcher
+python3 main.py</pre>
+  </section>
+
+  <section>
+    <h2>Try it in a minute</h2>
+    <ol>
+      <li>Click <b>+ Add</b> and name the entry <code>Project status</code>.</li>
+      <li>Command: <code>git status</code>. Working directory: your project folder.</li>
+      <li>Save, select it, click <b>Run</b>.</li>
+      <li>Want it to ask for a commit message? Use <code>git commit -m "{{message}}"</code>.</li>
+    </ol>
+    <p class="note">Command Vault runs commands with your own permissions, exactly like a terminal. A saved command can delete or overwrite files. Test new entries in a harmless folder first.</p>
+  </section>
+
+  <section>
+    <h2>Platforms</h2>
+    <p>Developed and tested on Fedora and Pop!_OS. Windows and macOS builds are provided and the test suite runs on both in CI, but some features (scheduled-run status, administrator rights, login startup) have not been verified on real Windows or macOS machines. Bug reports from those systems are very welcome.</p>
+  </section>
+
+  <footer>
+    Command Vault is free and open source under the MIT license.
+    <a href="https://github.com/somore100/Comand-launcher">Source</a> ·
+    <a href="https://github.com/somore100/Comand-launcher/issues/new/choose">Report a bug</a> ·
+    <a href="https://github.com/somore100/Comand-launcher/blob/main/CHANGELOG.md">Changelog</a>
+  </footer>
+</div>
+</body>
+</html>

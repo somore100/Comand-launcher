@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Roadmap
+    url: https://github.com/somore100/Comand-launcher/blob/main/ROADMAP.md
+    about: See what is planned and what is known to be unverified before opening a feature request.
