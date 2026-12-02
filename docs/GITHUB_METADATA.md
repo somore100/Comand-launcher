@@ -16,13 +16,26 @@ The landing page in `docs/index.html` once GitHub Pages is on (see below): `http
 
 ## Topics
 
-All of these describe things the project actually does:
+All of these describe things the project actually does. Each topic is a single word (lowercase letters, numbers and hyphens, no spaces). In the About dialog, type one topic, press Enter, then the next; pasting the whole list at once joins them into one invalid tag.
 
-```
-command-launcher  command-manager  command-runner  terminal  shell
-script-manager  developer-tools  productivity  desktop-app  automation
-python  tkinter  cron  scheduler  linux  windows  macos  mcp-server
-```
+- command-launcher
+- command-manager
+- command-runner
+- terminal
+- shell
+- script-manager
+- developer-tools
+- productivity
+- desktop-app
+- automation
+- python
+- tkinter
+- cron
+- scheduler
+- linux
+- windows
+- macos
+- mcp-server
 
 (GitHub allows up to 20 topics.) Leave out anything not true, such as `docker`, `electron` or `gui-framework`.
 
