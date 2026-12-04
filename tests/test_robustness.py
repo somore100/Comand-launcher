@@ -25,7 +25,7 @@ def home(tmp_path, monkeypatch):
 
 def test_malformed_vault_fields_do_not_crash_loading():
     raw = {"categories": None, "settings": [], "commands": [
-        {"name": None, "command": 5, "category": None, "run_mode": "weird", "autostart": "yes",
+        {"name": None, "command": 5, "category": None, "run_mode": 3, "autostart": "yes",
          "schedule_window_start": 8, "routine": "x", "admin_mode": 7, "icon": None},
         "junk", 3, {"name": "ok", "command": "echo", "category": "A"}]}
     data = cv_data._normalize_vault_data(raw)

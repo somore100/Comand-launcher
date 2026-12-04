@@ -217,8 +217,8 @@ def strip_persistence(data):
 _TEXT_FIELDS = {"working_dir": "", "category": UNCATEGORIZED, "icon": DEFAULT_ICON, "hotkey_display": "",
                 "hotkey_pynput": "", "browser_profile_dir": "", "admin_rule_hash": ""}
 _FLAG_FIELDS = ("autostart", "schedule_enabled", "browser_profile", "ai_allowed")
-_CHOICES = {"run_mode": ("terminal", "silent"), "entry_type": ("command", "appimage", "routine"),
-            "admin_mode": ("off", "ask", "remember")}
+_CHOICES = {"admin_mode": ("off", "ask", "remember")}  # anything else must not mean "elevated"
+_STRING_CHOICES = {"run_mode": "terminal", "entry_type": "command"}  # unknown text is kept, other types are not
 
 
 def _coerce_entry_types(cmd):
@@ -234,6 +234,9 @@ def _coerce_entry_types(cmd):
     for key, allowed in _CHOICES.items():
         if key in cmd and cmd[key] not in allowed:
             cmd[key] = allowed[0]
+    for key, default in _STRING_CHOICES.items():
+        if key in cmd and not isinstance(cmd[key], str):
+            cmd[key] = default
     if not isinstance(cmd.get("routine", {}), dict):
         cmd["routine"] = {}
 
