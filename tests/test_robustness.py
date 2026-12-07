@@ -43,7 +43,8 @@ def test_damaged_config_keeps_the_custom_data_folder_and_the_bad_file(home):
     cfg_dir, data_dir = home
     custom = data_dir.parent / "my-vault"
     custom.mkdir()
-    (cfg_dir / "config.json").write_text('{"data_dir": "%s", "other": ' % str(custom))  # torn write
+    # a torn write of a real config: the path is JSON-escaped (backslashes doubled on Windows) like json.dump does
+    (cfg_dir / "config.json").write_text('{"data_dir": %s, "other": ' % json.dumps(str(custom)))
     assert cv_data.get_data_dir() == str(custom)
     assert list(cfg_dir.glob("config.json.corrupted-*"))
     assert json.loads((cfg_dir / "config.json").read_text())["data_dir"] == str(custom)
