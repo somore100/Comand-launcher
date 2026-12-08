@@ -119,3 +119,21 @@ def test_second_instance_lock_is_reported_as_already_running(tmp_path, monkeypat
         assert cv_instance.acquire_single_instance_lock(lambda: None) is None  # old behaviour unchanged
     finally:
         cv_instance.release_single_instance_lock(first)
+
+
+def test_children_get_the_original_library_path_not_pyinstallers(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/command-vault/_internal")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/usr/lib/custom")
+    monkeypatch.setenv("_PYI_APPLICATION_HOME_DIR", "/opt/command-vault")
+    env = cv_terminals.child_process_env()
+    assert env["LD_LIBRARY_PATH"] == "/usr/lib/custom" and "LD_LIBRARY_PATH_ORIG" not in env
+    assert "_PYI_APPLICATION_HOME_DIR" not in env
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG")
+    assert "LD_LIBRARY_PATH" not in cv_terminals.child_process_env()
+
+
+@posix_only
+def test_a_terminal_killed_by_a_signal_counts_as_failed():
+    ok, why = cv_terminals.launch_in_terminal(lambda c: ["sh", "-c", "kill -9 $$"], "echo", None, os.environ.copy())
+    assert not ok and "signal" in why

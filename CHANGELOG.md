@@ -6,6 +6,8 @@ All notable changes to Command Vault are documented here. Format loosely follows
 
 ### Fixed
 
+* Open in Terminal could say "Opened in terminal" when no window appeared. In the installed (PyInstaller) builds, programs Command Vault starts inherited its own bundled-library path and could crash or fail silently; children now get your original library path. The console also now shows which terminal was used and what it returned, and a terminal killed by a signal counts as failed so the next one is tried.
+
 * A vault file (or an imported one) with a wrong-typed or null field, such as a null category, could stop Command Vault from starting. Bad fields now fall back to their defaults.
 * A damaged settings file (`config.json`) no longer silently forgets a custom data folder: the bad file is kept, the data folder is recovered from it when possible, and you are told.
 * If the data folder is missing (for example an unplugged drive), Command Vault asks instead of quietly showing an empty vault and creating a new folder. You can start with the default folder for that session only, or quit.

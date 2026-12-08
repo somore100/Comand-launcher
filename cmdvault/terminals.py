@@ -5,6 +5,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 from .browser import prefix_exec_cmd
@@ -94,7 +95,7 @@ def _ordered_for_desktop(builders):
     return sorted(builders, key=lambda b: (rank.get(_program_of(b), len(prefer)),))
 
 
-def launch_in_terminal(builder, exec_cmd, working_dir, env):
+def launch_in_terminal(builder, exec_cmd, working_dir, env, log=None):
     """Starts one terminal. Returns (True, "") if it came up, or (False, reason) if it is missing or
     exited with an error straight away, so the caller can try the next one."""
     argv = builder(exec_cmd)
@@ -112,6 +113,10 @@ def launch_in_terminal(builder, exec_cmd, working_dir, env):
             return True, ""  # still running: a terminal window that stays open
         errfile.seek(0)
         err = errfile.read().strip().splitlines()
+        if log:
+            log(f"  {argv[0]} returned {code}" + (f" and printed: {err[-1]}" if err else " (no output)"))
+        if code is not None and code < 0:
+            return False, f"{argv[0]} was killed by signal {-code}"
         if code == 0 or not err:
             # Exit 0 = handed to an already-running terminal app. A non-zero exit with nothing printed is
             # the user's own command's exit code coming back through (foot does this): the terminal worked,
@@ -139,6 +144,18 @@ def child_process_env():
     env = os.environ.copy()
     for var in APPIMAGE_RUNTIME_ENV_VARS:
         env.pop(var, None)
+    if getattr(sys, "frozen", False):
+        # A PyInstaller build points LD_LIBRARY_PATH / DYLD_LIBRARY_PATH at its own bundled libraries (and
+        # keeps the user's original in *_ORIG). Anything we start (a terminal, the user's program) would then
+        # load OUR copies of system libraries and can crash or silently fail. Give children the original.
+        for var in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "LIBPATH"):
+            original = env.pop(var + "_ORIG", None)
+            if original is not None:
+                env[var] = original
+            else:
+                env.pop(var, None)
+        for var in [v for v in env if v.startswith("_PYI_") or v in ("_MEIPASS2", "PYINSTALLER_RESET_ENVIRONMENT")]:
+            env.pop(var, None)
     return env
 
 
@@ -314,11 +331,11 @@ def _open_in_terminal(exec_cmd, working_dir, entry_name, emit):
     problems = []
     for builder in get_terminal_builders():
         try:
-            ok, why = launch_in_terminal(builder, exec_cmd, working_dir, child_process_env())
+            ok, why = launch_in_terminal(builder, exec_cmd, working_dir, child_process_env(), log=emit)
         except (OSError, ValueError) as e:
             ok, why = False, str(e)
         if ok:
-            emit('  \u2192 Opened in terminal')
+            emit(f'  \u2192 Opened in terminal ({_program_of(builder)})')
             return
         if "is not installed" not in why:
             problems.append(why)
