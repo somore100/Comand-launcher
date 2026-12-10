@@ -5,6 +5,7 @@ Ordered work list. Update as items ship.
 ## Done
 - UI fits small screens (scrollable dialogs, pinned buttons, main window top bar/columns) - 1.7.0
 - 1.7.0 released (AppImage, exe, macOS dmg)
+- 1.8.3: sturdier loading of damaged vault/settings files, exact schedule windows, safer AI-assistant (MCP) limits, terminal launch fixes for the installed builds
 - 1.8.2: faster-starting Linux builds (unpacked folder); fixes for lost saves, Silent-run hangs, double launches and the terminal launch
 - 1.8.1: Linux packages built on Ubuntu 22.04 (fixes start-up on Ubuntu/Pop!_OS 24.04); Stop button and running marker; no window freezes
 - 1.8.0: schedules with several times a day or repeat intervals; MCP server; audit fixes
