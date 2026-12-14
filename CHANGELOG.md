@@ -2,6 +2,16 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+
+* "Shortcut" button (Linux): turns an entry into its own app-menu shortcut (`.desktop` file) that works without Command Vault open. Click it again to update or remove the shortcut. Entries with input boxes, routines and passwordless-sudo entries can't be turned into shortcuts.
+
+### Fixed
+
+* Settings > Import Vault crashed partway (after saving the imported vault) if the old vault had an entry with a passwordless sudo rule.
+
 ## 1.8.3 - 2026-12-08
 
 ### Fixed

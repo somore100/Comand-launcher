@@ -1,4 +1,4 @@
-"""entry_dialog -- split out of the former monolithic main.py."""
+"""entry_dialog -- The Add/Edit Entry dialog and its emoji, installed-app and input-box popups."""
 from tkinter import filedialog
 from tkinter import messagebox
 import os
@@ -23,7 +23,7 @@ from .routine_dialog import RoutineDialog
 from .privilege import ADMIN_ASK, ADMIN_OFF, ADMIN_REMEMBER, admin_choice_labels, plan_admin, supports_admin
 from .scrollframe import CollapsibleSection, ScrollableBody, fit_dialog
 from .scheduling import SCHEDULE_WEEKDAYS
-from .theme import COLOR_ACCENT, COLOR_ACCENT_DIM, COLOR_BG, COLOR_PANEL, COLOR_RED, COLOR_SELECT, COLOR_SIDEBAR, COLOR_SUBTEXT, COLOR_TEXT, DEFAULT_ICON, EMOJI_CHOICES, FONT_HEADING, FONT_MONO, FONT_NORMAL, FONT_SMALL, SCHEDULE_TIME_RE, UNCATEGORIZED
+from .theme import COLOR_ACCENT, COLOR_ACCENT_DIM, COLOR_BG, COLOR_PANEL, COLOR_RED, COLOR_SELECT, COLOR_SIDEBAR, COLOR_SUBTEXT, COLOR_TEXT, DEFAULT_ICON, EMOJI_CHOICES, FONT_HEADING, FONT_MONO, FONT_NORMAL, FONT_SMALL, UNCATEGORIZED
 
 
 # Emoji picker popup

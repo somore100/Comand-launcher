@@ -17,7 +17,6 @@ import re
 import os
 import shutil
 import subprocess
-import sys
 from .data import app_config_dir
 from .platform_utils import is_windows
 

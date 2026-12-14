@@ -1,4 +1,4 @@
-"""theme -- split out of the former monolithic main.py."""
+"""theme -- Colors, fonts, icons and other shared UI constants."""
 import platform
 import re
 

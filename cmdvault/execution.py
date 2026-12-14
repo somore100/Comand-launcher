@@ -1,4 +1,4 @@
-"""execution -- split out of the former monolithic main.py."""
+"""execution -- Turns an entry's command or program path into the shell command to run."""
 import os
 import shlex
 from .platform_utils import is_linux, is_mac, is_windows

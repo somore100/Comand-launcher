@@ -15,7 +15,6 @@ model, GPU model, RAM and the app version. No username, hostname, serials,
 IP address or file paths.
 """
 import json
-import os
 import platform
 import re
 import sys

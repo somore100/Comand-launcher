@@ -1,4 +1,4 @@
-"""updates -- split out of the former monolithic main.py."""
+"""updates -- Checks GitHub for a newer release."""
 import json
 import threading
 import time

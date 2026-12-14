@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from . import routine as rt
 from .scrollframe import ScrollableBody, fit_dialog
-from .theme import (COLOR_ACCENT, COLOR_ACCENT_DIM, COLOR_BG, COLOR_PANEL, COLOR_SIDEBAR, COLOR_SUBTEXT,
+from .theme import (COLOR_ACCENT_DIM, COLOR_BG, COLOR_PANEL, COLOR_SUBTEXT,
                     COLOR_TEXT, FONT_HEADING, FONT_MONO, FONT_NORMAL, FONT_SMALL)
 
 INTRO = ("You don't have to use the step editor. Any Python script can control a website or a desktop program "

@@ -1,4 +1,4 @@
-"""data -- split out of the former monolithic main.py."""
+"""data -- Where the vault lives, and loading, saving, repairing and normalizing commands.json and config.json."""
 from datetime import datetime
 import json
 import re

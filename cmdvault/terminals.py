@@ -1,4 +1,4 @@
-"""terminals -- split out of the former monolithic main.py."""
+"""terminals -- Runs entries: terminal detection and launch, silent background runs and stopping them."""
 from tkinter import messagebox
 import json
 import os

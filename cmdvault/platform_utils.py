@@ -1,4 +1,4 @@
-"""platform_utils -- split out of the former monolithic main.py."""
+"""platform_utils -- Small checks for which operating system we are on."""
 import platform
 
 

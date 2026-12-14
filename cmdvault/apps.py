@@ -1,4 +1,4 @@
-"""apps -- split out of the former monolithic main.py."""
+"""apps -- Finds installed applications for the "Pick Installed App" picker (Linux, Windows, macOS)."""
 import glob
 import os
 import re

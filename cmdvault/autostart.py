@@ -1,4 +1,4 @@
-"""autostart -- split out of the former monolithic main.py."""
+"""autostart -- Run at login, for Command Vault itself and for single entries (.desktop, Startup folder, LaunchAgents)."""
 import os
 import plistlib
 import re

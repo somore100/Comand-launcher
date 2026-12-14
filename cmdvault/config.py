@@ -1,4 +1,4 @@
-"""config -- split out of the former monolithic main.py."""
+"""config -- Application constants: name, version and the feedback relay settings."""
 
 
 

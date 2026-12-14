@@ -1,4 +1,4 @@
-"""placeholders -- split out of the former monolithic main.py."""
+"""placeholders -- Input boxes: {{name:default|Question}} parsing, filling and the dialog that asks for values."""
 import re
 import tkinter as tk
 from .theme import COLOR_BG, COLOR_GREEN, COLOR_PANEL, COLOR_SIDEBAR, COLOR_SUBTEXT, COLOR_TEXT, FONT_HEADING, FONT_NORMAL, FONT_SMALL

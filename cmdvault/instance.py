@@ -1,4 +1,4 @@
-"""instance -- split out of the former monolithic main.py."""
+"""instance -- Single-instance lock, so a second launch raises the running window instead of starting another."""
 import json
 import os
 import secrets

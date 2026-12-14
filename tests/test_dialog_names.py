@@ -33,3 +33,31 @@ def test_no_dialog_overrides_tkinter_internals():
         if clash:
             problems.append((cls.__name__, sorted(clash)))
     assert not problems, problems
+
+
+def test_no_module_uses_a_name_it_never_imports_or_defines():
+    """Import Vault once called remove_rule() without importing it: a NameError only that path would hit."""
+    import ast
+    import builtins
+    import glob
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    problems = []
+    for path in glob.glob(os.path.join(root, "cmdvault", "*.py")) + [os.path.join(root, "main.py")]:
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read())
+        known = set(dir(builtins)) | {"__file__", "__name__"}
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.Import, ast.ImportFrom)):
+                known |= {(a.asname or a.name).split(".")[0] for a in n.names}
+            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                known.add(n.name)
+            elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                known.add(n.id)
+            elif isinstance(n, ast.arg):
+                known.add(n.arg)
+            elif isinstance(n, ast.ExceptHandler) and n.name:
+                known.add(n.name)
+        problems += [f"{os.path.basename(path)}: {n.id} (line {n.lineno})" for n in ast.walk(tree)
+                     if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in known]
+    assert not problems, problems

@@ -1,4 +1,4 @@
-"""settings_dialog -- split out of the former monolithic main.py."""
+"""settings_dialog -- The Settings dialog: terminal, data folder, updates, import/export, hotkeys and AI assistants."""
 from datetime import datetime
 from tkinter import filedialog
 import json
@@ -19,7 +19,7 @@ from .feedback_dialog import FeedbackDialog
 from .data import _load_config, strip_persistence, _normalize_vault_data, _save_config, get_data_dir, get_data_file, load_data, save_data, set_data_dir
 from .hotkeys import AllKeybindsDialog, HotkeyRecorderDialog
 from .platform_utils import is_linux
-from .privilege import remove_all_rules
+from .privilege import remove_all_rules, remove_rule
 from .scrollframe import ScrollableBody, fit_dialog
 from .terminals import NAMED_LINUX_TERMINALS, run_entry
 from .theme import COLOR_ACCENT, COLOR_ACCENT_DIM, COLOR_BG, COLOR_PANEL, COLOR_RED, COLOR_SIDEBAR, COLOR_SUBTEXT, COLOR_TEXT, FONT_HEADING, FONT_NORMAL, FONT_SMALL

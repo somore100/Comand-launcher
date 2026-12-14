@@ -1,4 +1,4 @@
-"""scheduling -- split out of the former monolithic main.py."""
+"""scheduling -- Registers per-entry schedules with cron or Windows Task Scheduler."""
 import os
 import subprocess
 import threading

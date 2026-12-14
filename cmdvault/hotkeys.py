@@ -1,4 +1,4 @@
-"""hotkeys -- split out of the former monolithic main.py."""
+"""hotkeys -- Global hotkeys, their recorder and overview dialogs, and the tray icon image."""
 import base64
 import io
 import tkinter as tk

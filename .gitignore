@@ -33,3 +33,9 @@ CLAUDE.md
 claude.md
 .venv-test/
 .pytest_cache/
+
+# Personal launch/planning notes (kept locally, not part of the public repo)
+MARKETING.md
+DISCOVERABILITY.md
+docs/GITHUB_METADATA.md
+docs/DEMO_STORYBOARD.md

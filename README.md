@@ -14,31 +14,6 @@
 </p>
 
 Command Vault is a free, open-source desktop app for people who keep retyping the same commands. Save a command, script or program once, give it a name and a working directory, and run it with one click in a terminal window or silently in the background. It can ask you for values before each run (for example a commit message), run entries on a schedule or at login, and, if you choose, let an AI assistant run the entries you allow. Written in Python with Tkinter; your data is one JSON file on your own disk.
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
-  <rect width="1280" height="640" fill="#1e1e2e"/>
-  <rect x="0" y="0" width="1280" height="8" fill="#89b4fa"/>
-  <g transform="translate(96,150)">
-    <polygon points="70,0 140,40 140,120 70,160 0,120 0,40" fill="#cccccc"/>
-    <polygon points="0,40 70,80 70,160 0,120" fill="#333333"/>
-    <polygon points="140,40 70,80 70,160 140,120" fill="#808080"/>
-    <polygon points="70,50 105,70 70,90 35,70" fill="#b0c4e8"/>
-    <polygon points="35,70 70,90 70,130 35,110" fill="#204478"/>
-    <polygon points="105,70 70,90 70,130 105,110" fill="#3770c8"/>
-  </g>
-  <text x="96" y="400" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="84" font-weight="700" fill="#cdd6f4">Command Vault</text>
-  <text x="96" y="470" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="36" fill="#a6adc8">Your frequently used terminal commands,</text>
-  <text x="96" y="516" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="36" fill="#a6adc8">finally organized in one desktop app.</text>
-  <rect x="760" y="120" width="420" height="300" rx="14" fill="#242438" stroke="#33344d" stroke-width="2"/>
-  <circle cx="790" cy="150" r="7" fill="#f38ba8"/><circle cx="814" cy="150" r="7" fill="#f9e2af"/><circle cx="838" cy="150" r="7" fill="#a6e3a1"/>
-  <g font-family="DejaVu Sans Mono, Consolas, monospace" font-size="24" fill="#cdd6f4">
-    <text x="790" y="215" fill="#a6e3a1">▶ Project status</text>
-    <text x="790" y="260">  Commit</text>
-    <text x="790" y="305">  Dev server  <tspan fill="#89b4fa">● running</tspan></text>
-    <text x="790" y="350">  Weekly cleanup</text>
-    <text x="790" y="395" fill="#a6adc8">  Backup notes</text>
-  </g>
-  <text x="96" y="590" font-family="DejaVu Sans, Segoe UI, Arial, sans-serif" font-size="26" fill="#89b4fa">Free and open source · Linux · Windows · macOS</text>
-</svg>
 <p align="center">
   <img width="49%" alt="Command Vault main window" src="https://github.com/user-attachments/assets/a066ba84-a7d9-4d5c-83b8-f29367e4acf7" />
   <img width="49%" alt="Command Vault entry settings" src="https://github.com/user-attachments/assets/6190c615-2150-48ca-8af9-fc6eb32b748a" />
@@ -65,6 +40,7 @@ Command Vault keeps all of that in one searchable list. It is a plain Tk app wit
 - **Terminal or silent mode.** Open a terminal window, or run in the background with live output in the built-in console. Silent runs show a running marker and can be stopped with the Stop button.
 - **Input boxes.** Write `{{message}}` or `{{who:world|Who to greet?}}` in a command and Command Vault asks for the value before each run, with a live preview of the final command.
 - **Pick Installed App** to add a program from your system's installed applications.
+- **Standalone shortcuts** (Linux). Turn an entry into an app-menu shortcut that runs without Command Vault.
 - **Custom icons**, and a choice of which terminal to use.
 
 **Automation**

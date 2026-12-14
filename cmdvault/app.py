@@ -1,4 +1,4 @@
-"""app -- split out of the former monolithic main.py."""
+"""app -- The main window: entry list, categories, search, console, and the add/edit/delete/run actions."""
 from datetime import datetime
 from tkinter import messagebox
 import os
@@ -25,6 +25,7 @@ from .instance import acquire_single_instance_lock, release_single_instance_lock
 from .placeholders import extract_placeholders
 from .platform_utils import is_mac, is_windows
 from . import schedule_spec
+from . import shortcuts
 from .scheduling import set_entry_schedule
 from .settings_dialog import SettingsDialog
 from .terminals import run_entry, running_ids, set_ui_poster, stop_entry
@@ -379,19 +380,22 @@ class CommandVault(tk.Tk):
         action_bar.pack(fill="x", padx=20, pady=(0, 10))
 
         tk.Button(action_bar, text="\u25B6 Run", command=self._run_selected, bg=COLOR_GREEN, fg=COLOR_SIDEBAR,
-                  font=("Segoe UI", 10, "bold"), relief="flat", padx=16, pady=6).pack(side="left")
+                  font=("Segoe UI", 10, "bold"), relief="flat", padx=10, pady=6).pack(side="left")
         self.run_all_button = tk.Button(action_bar, text="\u25B6\u25B6 Run All", command=self._run_visible,
                                          bg=COLOR_YELLOW, fg=COLOR_SIDEBAR, font=("Segoe UI", 10, "bold"),
-                                         relief="flat", padx=16, pady=6)
+                                         relief="flat", padx=10, pady=6)
         self.run_all_button.pack(side="left", padx=(8, 0))
         tk.Button(action_bar, text="\u25A0 Stop", command=self._stop_selected, bg=COLOR_PANEL, fg=COLOR_RED,
-                  font=FONT_NORMAL, relief="flat", padx=16, pady=6).pack(side="left", padx=(8, 0))
+                  font=FONT_NORMAL, relief="flat", padx=10, pady=6).pack(side="left", padx=(8, 0))
         tk.Button(action_bar, text="Edit", command=self._edit_selected, bg=COLOR_PANEL, fg=COLOR_TEXT,
-                  font=FONT_NORMAL, relief="flat", padx=16, pady=6).pack(side="left", padx=(8, 0))
+                  font=FONT_NORMAL, relief="flat", padx=10, pady=6).pack(side="left", padx=(8, 0))
         tk.Button(action_bar, text="Last run", command=self._show_last_run, bg=COLOR_PANEL, fg=COLOR_TEXT,
-                  font=FONT_NORMAL, relief="flat", padx=16, pady=6).pack(side="left", padx=(8, 0))
+                  font=FONT_NORMAL, relief="flat", padx=10, pady=6).pack(side="left", padx=(8, 0))
+        if shortcuts.supported():
+            tk.Button(action_bar, text="Shortcut", command=self._shortcut_selected, bg=COLOR_PANEL, fg=COLOR_TEXT,
+                      font=FONT_NORMAL, relief="flat", padx=10, pady=6).pack(side="left", padx=(8, 0))
         tk.Button(action_bar, text="Delete", command=self._delete_selected, bg=COLOR_PANEL, fg=COLOR_RED,
-                  font=FONT_NORMAL, relief="flat", padx=16, pady=6).pack(side="left", padx=(8, 0))
+                  font=FONT_NORMAL, relief="flat", padx=10, pady=6).pack(side="left", padx=(8, 0))
 
         # Console panel: shows exactly what ran and its live output, so
         # silent-mode entries (which show no window) aren't a black box.
@@ -823,6 +827,12 @@ class CommandVault(tk.Tk):
                 pass
             self._in_background(lambda: set_entry_schedule(entry, False))
             stop_entry(entry["id"])
+            if shortcuts.exists(entry["id"]) and messagebox.askyesno(
+                    "Shortcut", "This entry also has an app-menu shortcut. It works on its own. Remove it too?"):
+                try:
+                    shortcuts.remove(entry["id"])
+                except OSError as e:
+                    messagebox.showwarning("Shortcut", f"Couldn't remove it:\n{e}")
             profile_dir = browser_profile_path(entry)
             if profile_dir and not (entry.get("browser_profile_dir") or "").strip() and os.path.isdir(profile_dir):
                 if messagebox.askyesno("Browser profile",
@@ -866,6 +876,36 @@ class CommandVault(tk.Tk):
         if changed:
             self._refresh_list()
         self.after(30000, self._poll_run_status)
+
+    def _shortcut_selected(self):
+        """Creates an app-menu shortcut for the selected entry that works without Command Vault."""
+        entry = self._get_selected_entry()
+        if not entry:
+            messagebox.showinfo("No selection", "Select an entry first.")
+            return
+        if shortcuts.exists(entry["id"]):
+            answer = messagebox.askyesnocancel(
+                "Shortcut", f'"{entry["name"]}" already has a shortcut.\n\nYes: update it from the entry\n'
+                            "No: remove it\nCancel: leave it alone")
+            if answer is None:
+                return
+            if answer is False:
+                try:
+                    shortcuts.remove(entry["id"])
+                    self._log(f'Removed the shortcut for "{entry["name"]}".')
+                except OSError as e:
+                    messagebox.showerror("Shortcut", f"Couldn't remove it:\n{e}")
+                return
+        why = shortcuts.problem(entry)
+        if why:
+            messagebox.showinfo("Shortcut", why)
+            return
+        try:
+            path = shortcuts.create(entry)
+        except (OSError, ValueError) as e:
+            messagebox.showerror("Shortcut", f"Couldn't create the shortcut:\n{e}")
+            return
+        self._log(f'Shortcut for "{entry["name"]}" is in your app menu: {path}')
 
     def _poll_running(self):
         """Every 2s, refresh the list if the set of still-running silent entries changed."""
