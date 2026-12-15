@@ -38,6 +38,13 @@ jobs:
             --hidden-import pystray._xorg \
             main.py
 
+      - name: Self-test the packaged binary
+        # Not blocking yet: it has never run on a runner. Make it blocking once it has been green.
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y xvfb xterm cron
+          timeout 300 xvfb-run -a dist/CommandVault/CommandVault --selftest
+
       - name: Assemble AppDir
         run: |
           # A folder build starts much faster than a single file, which has to unpack ~35 MB on every launch.

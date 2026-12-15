@@ -20,6 +20,7 @@ from .data import _load_config, strip_persistence, _normalize_vault_data, _save_
 from .hotkeys import AllKeybindsDialog, HotkeyRecorderDialog
 from .platform_utils import is_linux
 from .privilege import remove_all_rules, remove_rule
+from .selftest import run_in_sandbox
 from .scrollframe import ScrollableBody, fit_dialog
 from .terminals import NAMED_LINUX_TERMINALS, run_entry
 from .theme import COLOR_ACCENT, COLOR_ACCENT_DIM, COLOR_BG, COLOR_PANEL, COLOR_RED, COLOR_SIDEBAR, COLOR_SUBTEXT, COLOR_TEXT, FONT_HEADING, FONT_NORMAL, FONT_SMALL
@@ -207,6 +208,11 @@ class SettingsDialog(tk.Toplevel):
 
         tk.Frame(body, bg=COLOR_PANEL, height=1).pack(fill="x", padx=16, pady=(0, 14))
 
+        tk.Label(body, text="Self-test", bg=COLOR_BG, fg=COLOR_TEXT, font=FONT_HEADING
+                 ).pack(anchor="w", padx=16, pady=(16, 4))
+        tk.Button(body, text="Run self-test", command=self._run_self_test, bg=COLOR_PANEL,
+                  fg=COLOR_TEXT, relief="flat", font=FONT_SMALL, padx=10, pady=4).pack(anchor="w", padx=16)
+
         tk.Label(body, text="Updates", bg=COLOR_BG, fg=COLOR_TEXT, font=FONT_HEADING
                  ).pack(anchor="w", padx=16)
         tk.Label(body, text=f"You're running v{APP_VERSION}.", bg=COLOR_BG, fg=COLOR_SUBTEXT,
@@ -261,6 +267,23 @@ class SettingsDialog(tk.Toplevel):
         tk.Button(scroll.footer, text="Close", command=self.destroy, bg=COLOR_PANEL, fg=COLOR_TEXT,
                   relief="flat", padx=14, pady=4).pack(pady=(8, 12))
         fit_dialog(self, master)
+
+    def _run_self_test(self):
+        """Runs the built-in checks in a separate, sandboxed copy of the app and shows the report."""
+        if not messagebox.askokcancel(
+                "Run self-test", "This checks that running, stopping, saving, shortcuts and your terminal really "
+                                 "work. It uses a temporary folder, so your entries are not touched.\n\n"
+                                 "A terminal window and the app window may flash up briefly. Continue?", parent=self):
+            return
+        app = self.master_app
+        app._log("Self-test running...")
+
+        def done(result, error):
+            code, text = result if error is None else (1, str(error))
+            app._log(text.strip() + ("\n" if text else ""))
+            app._log("Self-test passed." if code == 0 else "Self-test found problems (see the lines above).")
+        app._in_background(lambda: run_in_sandbox([]), done)
+        self.destroy()
 
     def _open_feedback(self):
         FeedbackDialog(self, FeedbackConfig(APP_NAME, APP_VERSION, SUPPORT_EMAIL,

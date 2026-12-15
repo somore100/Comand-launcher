@@ -217,6 +217,18 @@ class node_store,node_config,node_hotkeys,node_runstatus,node_feedback,node_os t
 
 Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the app and the tests. Testing on Windows and macOS, and on other Linux desktops, is especially valuable.
 
+## Self-test
+
+Any build can check itself. It uses a temporary folder, so your entries are not touched:
+
+```bash
+command-vault --selftest                      # installed .deb / .rpm / Arch package
+./CommandVault-x86_64.AppImage --selftest     # AppImage
+python3 main.py --selftest                    # from source
+```
+
+Or use Settings > Run self-test. A terminal and the app window flash up briefly; add `--no-windows` to skip those checks. On Windows, add `--report result.txt` to get the output in a file.
+
 ## Running the tests locally
 
 ```bash

@@ -2,10 +2,11 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 1.8.4 - 2026-12-15
 
 ### Added
 
+* Built-in self-test: `command-vault --selftest` (or Settings > Run self-test) checks in a throw-away folder that saving, recovery, silent runs, Stop, scripts, shortcuts, the main window and your terminal really work. It also runs against the packaged Linux build during releases.
 * "Shortcut" button (Linux): turns an entry into its own app-menu shortcut (`.desktop` file) that works without Command Vault open. Click it again to update or remove the shortcut. Entries with input boxes, routines and passwordless-sudo entries can't be turned into shortcuts.
 
 ### Fixed

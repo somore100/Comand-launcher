@@ -36,4 +36,8 @@ if __name__ == "__main__":
         # Headless Model Context Protocol server for AI assistants (see cmdvault/mcp_server.py).
         from cmdvault.mcp_server import serve
         sys.exit(serve())
+    if "--selftest" in sys.argv[1:]:
+        # Built-in check of the real functionality, in a throw-away home folder (see cmdvault/selftest.py).
+        from cmdvault.selftest import main as selftest
+        sys.exit(selftest(sys.argv[1:]))
     sys.exit(run_gui())
