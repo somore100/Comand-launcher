@@ -1,5 +1,7 @@
 """Silent-run tracking (running / Stop) and the lock that keeps crontab edits from overlapping."""
+import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -33,7 +35,7 @@ def test_silent_run_is_tracked_and_can_be_stopped():
         assert "bg-test-1" in cv_terminals.running_ids()
         assert cv_terminals.stop_entry("bg-test-1") == 1
         assert _wait_for(lambda: cv_terminals.running_count("bg-test-1") == 0)
-        assert _wait_for(lambda: any("finished" in m for m in messages))
+        assert _wait_for(lambda: any("stopped" in m or "finished" in m for m in messages))
         assert "bg-test-1" not in cv_terminals.running_ids()
     finally:
         cv_terminals.stop_entry("bg-test-1")
@@ -137,3 +139,60 @@ def test_children_get_the_original_library_path_not_pyinstallers(monkeypatch):
 def test_a_terminal_killed_by_a_signal_counts_as_failed():
     ok, why = cv_terminals.launch_in_terminal(lambda c: ["sh", "-c", "kill -9 $$"], "echo", None, os.environ.copy())
     assert not ok and "signal" in why
+
+
+@pytest.fixture
+def run_home(tmp_path, monkeypatch):
+    from cmdvault import background as cv_bg
+    from cmdvault import runstatus
+    monkeypatch.setattr(runstatus, "app_config_dir", lambda: str(tmp_path))
+    return cv_bg
+
+
+@posix_only
+def test_background_job_is_found_again_after_a_restart_and_can_be_stopped(run_home):
+    cv_bg = run_home
+    entry = {"id": "bg-test-4", "name": "Service", "command": "sleep 30", "run_mode": "silent",
+             "entry_type": "command", "admin_mode": "off"}
+    cv_terminals.run_entry(entry, log=lambda _m: None)
+    try:
+        assert cv_bg.is_running("bg-test-4")
+        cv_bg._PROCS.clear()  # what a restarted Command Vault no longer remembers: only the pid file is left
+        assert cv_bg.is_running("bg-test-4") and "bg-test-4" in cv_bg.running_ids()
+        assert cv_bg.stop("bg-test-4") == 1
+        assert _wait_for(lambda: not cv_bg.is_running("bg-test-4"))
+    finally:
+        cv_bg.stop("bg-test-4")
+
+
+@posix_only
+def test_a_reused_pid_is_never_treated_as_our_job_or_killed(run_home):
+    cv_bg = run_home
+    os.makedirs(cv_bg.run_status_dir(), exist_ok=True)
+    victim = subprocess.Popen(["sleep", "30"])
+    try:
+        with open(cv_bg.pid_path("old-job"), "w") as f:
+            json.dump({"pid": victim.pid, "start": "not-the-real-start-time", "name": "old"}, f)
+        assert not cv_bg.is_running("old-job")
+        assert cv_bg.stop("old-job") == 0
+        assert victim.poll() is None  # untouched
+        assert not os.path.exists(cv_bg.pid_path("old-job"))
+    finally:
+        victim.kill()
+        victim.wait()
+
+
+@posix_only
+def test_starting_a_running_service_again_is_refused(run_home):
+    cv_bg = run_home
+    entry = {"id": "bg-test-5", "name": "Once", "command": "sleep 30", "run_mode": "silent",
+             "entry_type": "command", "admin_mode": "off"}
+    messages = []
+    cv_terminals.run_entry(entry, log=messages.append)
+    try:
+        cv_terminals.run_entry(entry, log=messages.append)
+        assert any("already running" in m for m in messages)
+        assert cv_terminals.running_count("bg-test-5") == 1
+    finally:
+        cv_bg.stop("bg-test-5")
+        _wait_for(lambda: not cv_bg.is_running("bg-test-5"))

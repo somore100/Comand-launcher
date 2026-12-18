@@ -8,13 +8,13 @@ from .theme import COLOR_BG, COLOR_GREEN, COLOR_PANEL, COLOR_RED, COLOR_SUBTEXT,
 class RunLogDialog(tk.Toplevel):
     def __init__(self, master, entry):
         super().__init__(master, bg=COLOR_BG)
-        self.title(f"Last scheduled run \u2014 {entry['name']}")
+        self.title(f"Last run \u2014 {entry['name']}")
         self.geometry("640x420")
         self.transient(master)
 
         status = read_run_status(entry["id"])
         if status is None:
-            headline, color = "No scheduled run has been recorded yet.", COLOR_SUBTEXT
+            headline, color = "No background or scheduled run has been recorded yet.", COLOR_SUBTEXT
         elif status["failed"]:
             headline, color = f"\u26A0 Failed with exit code {status['exit_code']}  \u00b7  {status['when']}", COLOR_RED
         else:
@@ -35,8 +35,8 @@ class RunLogDialog(tk.Toplevel):
         text.configure(state="disabled")
         text.see("end")
 
-        tk.Label(self, text="Output of the most recent scheduled run (last 64 KB). Scheduled runs overwrite "
-                            "this each time they fire.", bg=COLOR_BG, fg=COLOR_SUBTEXT, font=FONT_SMALL,
+        tk.Label(self, text="Output of the most recent background or scheduled run (last 64 KB). Each new run "
+                            "replaces it.", bg=COLOR_BG, fg=COLOR_SUBTEXT, font=FONT_SMALL,
                  anchor="w").pack(fill="x", padx=16)
         tk.Button(self, text="Close", command=self.destroy, bg=COLOR_PANEL, fg=COLOR_TEXT, relief="flat",
                   font=FONT_NORMAL, padx=14, pady=4).pack(anchor="e", padx=16, pady=(6, 14))

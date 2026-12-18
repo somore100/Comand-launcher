@@ -2,6 +2,13 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.8.5 - 2026-12-18
+
+### Added
+
+* Background services: Silent entries now run detached, so they keep running when you close Command Vault. Output goes to the entry's log (shown live in the console and in "Last run"), the exit code is recorded, Stop ends the job (and force-stops it after 5 seconds if it ignores the request), and after a restart Command Vault finds jobs still running and shows them as `● running`. Starting an entry that is already running is refused instead of starting a second copy. Linux and macOS; Windows keeps the old behaviour.
+* Richer input boxes: besides text, a box can be a dropdown (`{{mode:night|Mode|choice:night,day}}`), a checkbox that adds a flag (`{{dry:|Dry run|check:--dry-run}}`) or a file/folder picker (`|file`, `|folder`), so an entry can become a small form for a command. "+ Add Input Box" has a new "Kind of box" field, and AI assistants see and are held to the choices.
+
 ## 1.8.4 - 2026-12-15
 
 ### Added

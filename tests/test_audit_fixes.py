@@ -159,3 +159,30 @@ def test_mcp_hides_entries_that_call_sudo():
         {"id": "a4", "name": "fine", "command": "echo pseudo-sudoku", "ai_allowed": True},
     ]}
     assert [e["id"] for e in mcp.allowed_entries(data)] == ["a1", "a4"]
+
+
+def test_input_box_kinds_are_parsed():
+    from cmdvault import placeholders as ph
+    cmd = ('run {{mode:night|Mode|choice:night,day}} {{dry:on|Dry run|check:--dry-run}} {{src|Source|file}} '
+           '{{out||folder}} {{plain:x|Question}} {{bad::|L|choice:}}')
+    specs = ph.placeholder_specs(cmd)
+    assert specs["mode"] == {"kind": "choice", "options": ["night", "day"], "label": "Mode"}
+    assert specs["dry"]["kind"] == "check" and specs["dry"]["options"] == "--dry-run"
+    assert specs["src"]["kind"] == "file" and specs["out"]["kind"] == "folder" and specs["out"]["label"] == ""
+    assert specs["plain"]["kind"] == "text" and specs["bad"]["kind"] == "text"  # empty options fall back to text
+    assert ph.extract_placeholders(cmd)[0] == ("mode", "night")
+    assert ph.fill_placeholders("a {{mode:night|Mode|choice:night,day}} b", {"mode": "day"}) == "a day b"
+    assert ph.placeholder_labels(cmd)["mode"] == "Mode"
+
+
+def test_mcp_checks_choices_and_checkboxes():
+    entry = _entry("tool {{mode:night|Mode|choice:night,day}} {{dry:|Dry|check:--dry-run}} {{name}}")
+    assert mcp.check_inputs(entry, {}) == {"mode": "night", "dry": "", "name": ""}
+    assert mcp.check_inputs(entry, {"mode": "day", "dry": True}) == {"mode": "day", "dry": "--dry-run", "name": ""}
+    assert mcp.check_inputs(entry, {"dry": "false"})["dry"] == ""
+    for bad in ({"mode": "noon"}, {"dry": "maybe"}, {"mode": "day; rm"}):
+        with pytest.raises(mcp.ToolError):
+            mcp.check_inputs(entry, bad)
+    info = {i["name"]: i for i in mcp.describe_entry(dict(entry, id="x", name="x"))["inputs"]}
+    assert info["mode"]["choices"] == ["night", "day"] and info["dry"]["flag"] == "--dry-run"
+    assert "type" not in info["name"]

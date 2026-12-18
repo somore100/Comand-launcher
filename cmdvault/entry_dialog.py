@@ -130,6 +130,16 @@ class AppPicker(tk.Toplevel):
         self.destroy()
 
 
+def _input_box_token(name, default, label, spec=""):
+    """{{name:default|label|spec}}; the parts after the name are left out when empty (a spec needs a label slot)."""
+    token = "{{" + name + (":" + default if default else "")
+    if label or spec:
+        token += "|" + label
+    if spec:
+        token += "|" + spec
+    return token + "}}"
+
+
 class InsertPlaceholderDialog(tk.Toplevel):
     """Small dialog for naming an input box before inserting {{name}} (or
     {{name:default}}) at the cursor in the command box."""
@@ -157,13 +167,28 @@ class InsertPlaceholderDialog(tk.Toplevel):
         label_entry.pack(fill="x", padx=16, pady=(2, 8))
         label_entry.bind("<Return>", lambda e: self._confirm())
 
-        tk.Label(self, text="Default value (optional)", bg=COLOR_BG, fg=COLOR_SUBTEXT, font=FONT_SMALL,
-                  anchor="w").pack(fill="x", padx=16)
+        tk.Label(self, text="Kind of box", bg=COLOR_BG, fg=COLOR_SUBTEXT, font=FONT_SMALL, anchor="w"
+                 ).pack(fill="x", padx=16)
+        self.kind_var = tk.StringVar(value="Text")
+        kind_box = ttk.Combobox(self, textvariable=self.kind_var, state="readonly", width=30,
+                                values=["Text", "Choice (dropdown)", "Checkbox (adds a flag)", "File picker",
+                                        "Folder picker"])
+        kind_box.pack(fill="x", padx=16, pady=(2, 8))
+        self.options_caption = tk.Label(self, text="", bg=COLOR_BG, fg=COLOR_SUBTEXT, font=FONT_SMALL, anchor="w")
+        self.options_var = tk.StringVar()
+        self.options_entry = tk.Entry(self, textvariable=self.options_var, width=32, font=FONT_NORMAL, bg=COLOR_PANEL,
+                                      fg=COLOR_TEXT, insertbackground=COLOR_TEXT, relief="flat")
+        kind_box.bind("<<ComboboxSelected>>", lambda e: self._show_options())
+
+        self._default_entry_label = tk.Label(self, text="Default value (optional)", bg=COLOR_BG, fg=COLOR_SUBTEXT,
+                                             font=FONT_SMALL, anchor="w")
+        self._default_entry_label.pack(fill="x", padx=16)
         self.default_var = tk.StringVar()
         default_entry = tk.Entry(self, textvariable=self.default_var, width=32, font=FONT_NORMAL,
                                   bg=COLOR_PANEL, fg=COLOR_TEXT, insertbackground=COLOR_TEXT, relief="flat")
         default_entry.pack(fill="x", padx=16, pady=(2, 12))
         default_entry.bind("<Return>", lambda e: self._confirm())
+        self._default_entry = default_entry
 
         btns = tk.Frame(self, bg=COLOR_BG)
         btns.pack(fill="x", padx=16, pady=(0, 16))
@@ -175,16 +200,44 @@ class InsertPlaceholderDialog(tk.Toplevel):
         name_entry.focus_set()
         name_entry.select_range(0, tk.END)
 
+    def _show_options(self):
+        kind = self.kind_var.get()
+        self.options_caption.pack_forget()
+        self.options_entry.pack_forget()
+        captions = {"Choice (dropdown)": "The choices, separated by commas (e.g. night, day, auto)",
+                    "Checkbox (adds a flag)": "The text to add when it is ticked (e.g. --dry-run)"}
+        if kind in captions:
+            self.options_caption.configure(text=captions[kind])
+            self.options_caption.pack(fill="x", padx=16, before=self._default_entry_label)
+            self.options_entry.pack(fill="x", padx=16, pady=(2, 8), before=self._default_entry_label)
+
+    def _kind_spec(self):
+        kind, options = self.kind_var.get(), self.options_var.get().strip()
+        if kind.startswith("Choice"):
+            return "choice:" + ",".join(o.strip() for o in options.split(",") if o.strip())
+        if kind.startswith("Checkbox"):
+            return "check:" + options
+        if kind.startswith("File"):
+            return "file"
+        if kind.startswith("Folder"):
+            return "folder"
+        return ""
+
     def _confirm(self):
         name = self.name_var.get().strip()
         if not re.fullmatch(r"\w+", name or ""):
             messagebox.showwarning("Invalid name", "Use letters, numbers, and underscores only (no spaces).")
             return
-        bad = [c for c in "{}|" if c in self.label_var.get() or c in self.default_var.get()]
+        bad = [c for c in "{}|" if c in self.label_var.get() or c in self.default_var.get()
+               or c in self.options_var.get()]
         if bad:
-            messagebox.showwarning("Invalid text", "The question and default can't contain { } or |.")
+            messagebox.showwarning("Invalid text", "The question, default and options can't contain { } or |.")
             return
-        self.result = (name, self.default_var.get().strip(), self.label_var.get().strip())
+        spec = self._kind_spec()
+        if spec in ("choice:", "check:"):
+            messagebox.showwarning("Missing options", "Fill in the choices (or the flag) for this kind of box.")
+            return
+        self.result = (name, self.default_var.get().strip(), self.label_var.get().strip(), spec)
         self.destroy()
 
 
@@ -694,8 +747,8 @@ class EntryDialog(tk.Toplevel):
         self.wait_window(dialog)
         if not dialog.result:
             return
-        name, default, label = dialog.result
-        token = "{{" + name + (":" + default if default else "") + ("|" + label if label else "") + "}}"
+        name, default, label, spec = dialog.result
+        token = _input_box_token(name, default, label, spec)
         self.command_text.insert(tk.INSERT, token)
         self.command_text.focus_set()
 

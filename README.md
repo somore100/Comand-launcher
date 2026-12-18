@@ -37,8 +37,8 @@ Command Vault keeps all of that in one searchable list. It is a plain Tk app wit
 - **One-click launching** for shell commands, multi-line scripts, `.sh` / `.bat` / `.ps1` / `.py` files, programs and AppImages.
 - **Categories and search** to keep a long list tidy.
 - **Working directory per entry**, so you don't bake `cd` into your commands.
-- **Terminal or silent mode.** Open a terminal window, or run in the background with live output in the built-in console. Silent runs show a running marker and can be stopped with the Stop button.
-- **Input boxes.** Write `{{message}}` or `{{who:world|Who to greet?}}` in a command and Command Vault asks for the value before each run, with a live preview of the final command.
+- **Terminal or silent mode.** Open a terminal window, or run in the background with live output in the built-in console. Background runs keep going if you close Command Vault, show a running marker, and can be stopped with the Stop button.
+- **Input boxes.** Write `{{message}}` or `{{who:world|Who to greet?}}` in a command and Command Vault asks for the value before each run, with a live preview of the final command. Boxes can also be dropdowns, checkboxes that add a flag, or file and folder pickers, so an entry becomes a small form for a command.
 - **Pick Installed App** to add a program from your system's installed applications.
 - **Standalone shortcuts** (Linux). Turn an entry into an app-menu shortcut that runs without Command Vault.
 - **Custom icons**, and a choice of which terminal to use.

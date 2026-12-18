@@ -8,11 +8,13 @@ import subprocess
 import sys
 import tempfile
 import threading
+from . import background
 from .browser import prefix_exec_cmd
 from .data import _load_config
 from .execution import is_program_path, program_command, resolve_exec_command
 from .privilege import ADMIN_REMEMBER, apply_admin, command_allowed, find_sudo_calls
-from .placeholders import PlaceholderDialog, extract_placeholders, fill_placeholders, placeholder_labels
+from .placeholders import (PlaceholderDialog, extract_placeholders, fill_placeholders, placeholder_labels,
+                           placeholder_specs)
 
 
 # Terminal selection: auto-detect, or a user-chosen/custom preference
@@ -166,12 +168,14 @@ _RUNNING_LOCK = threading.Lock()
 
 def running_count(entry_id):
     with _RUNNING_LOCK:
-        return len([p for p in _RUNNING.get(entry_id, []) if p.poll() is None])
+        legacy = len([p for p in _RUNNING.get(entry_id, []) if p.poll() is None])
+    return legacy + (1 if background.is_running(entry_id) else 0)
 
 
 def running_ids():
     with _RUNNING_LOCK:
-        return {i for i, procs in _RUNNING.items() if any(p.poll() is None for p in procs)}
+        legacy = {i for i, procs in _RUNNING.items() if any(p.poll() is None for p in procs)}
+    return legacy | background.running_ids()
 
 
 def _kill_tree(proc):
@@ -190,11 +194,12 @@ def _kill_tree(proc):
 
 def stop_entry(entry_id):
     """Stops every silent run of this entry that is still going. Returns how many were stopped."""
+    stopped = background.stop(entry_id) if os.name != "nt" else 0
     with _RUNNING_LOCK:
         procs = [p for p in _RUNNING.get(entry_id, []) if p.poll() is None]
     for proc in procs:
         _kill_tree(proc)
-    return len(procs)
+    return stopped + len(procs)
 
 
 def run_entry(entry, log=None):
@@ -218,7 +223,8 @@ def run_entry(entry, log=None):
     if entry_type != "appimage":
         placeholders = extract_placeholders(command)
         if placeholders:
-            dialog = PlaceholderDialog(entry_name, placeholders, command=command, labels=placeholder_labels(command))
+            dialog = PlaceholderDialog(entry_name, placeholders, command=command, labels=placeholder_labels(command),
+                                       specs=placeholder_specs(command))
             dialog.wait_window()
             if dialog.result is None:
                 emit(f'Cancelled "{entry_name}" (values not filled in)')
@@ -255,6 +261,15 @@ def run_entry(entry, log=None):
 
     emit(f'\u25B6 Running "{entry_name}" \u2014 {run_mode} mode' + (f' \u00b7 cwd: {working_dir}' if working_dir else ''))
     emit(f'  $ {exec_cmd}')
+
+    if run_mode == "silent" and os.name != "nt":
+        entry_id = entry.get("id") or entry_name
+        try:
+            background.start(entry_id, entry_name, exec_cmd, working_dir, child_process_env(), emit)
+        except OSError as e:
+            emit(f'  \u2717 Failed to launch "{entry_name}": {e}')
+            _on_ui_thread(lambda: messagebox.showerror("Failed to launch", str(e)))
+        return
 
     if run_mode == "silent":
         try:

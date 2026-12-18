@@ -1,6 +1,7 @@
 """placeholders -- Input boxes: {{name:default|Question}} parsing, filling and the dialog that asks for values."""
 import re
 import tkinter as tk
+from tkinter import filedialog, ttk
 from .theme import COLOR_BG, COLOR_GREEN, COLOR_PANEL, COLOR_SIDEBAR, COLOR_SUBTEXT, COLOR_TEXT, FONT_HEADING, FONT_NORMAL, FONT_SMALL
 
 
@@ -8,7 +9,38 @@ from .theme import COLOR_BG, COLOR_GREEN, COLOR_PANEL, COLOR_SIDEBAR, COLOR_SUBT
 # each run. The label (optional) is the question shown next to the box, e.g.
 # {{who:world|Who should I greet?}}; without one the name is shown.
 # ---------------------------------------------------------------------------
-PLACEHOLDER_RE = re.compile(r"\{\{(\w+)(?::([^}|]*))?(?:\|([^}]*))?\}\}")
+# An optional fourth part makes it a richer control: {{mode:night|Mode|choice:night,day}} (dropdown),
+# {{dry:|Dry run|check:--dry-run}} (checkbox that adds the flag), {{src:|Source|file}} or |folder (picker).
+PLACEHOLDER_RE = re.compile(r"\{\{(\w+)(?::([^}|]*))?(?:\|([^}|]*))?(?:\|([^}]*))?\}\}")
+
+KINDS = ("text", "choice", "check", "file", "folder")
+
+
+def parse_kind(spec):
+    """'choice:a,b' -> ('choice', ['a', 'b']); 'check:--flag' -> ('check', '--flag'); 'file' -> ('file', None);
+    anything unknown or empty -> ('text', None)."""
+    spec = (spec or "").strip()
+    kind, _, rest = spec.partition(":")
+    kind = kind.strip().lower()
+    if kind == "choice":
+        options = [o.strip() for o in rest.split(",") if o.strip()]
+        return ("choice", options) if options else ("text", None)
+    if kind == "check":
+        return ("check", rest.strip()) if rest.strip() else ("text", None)
+    if kind in ("file", "folder"):
+        return kind, None
+    return "text", None
+
+
+def placeholder_specs(command):
+    """{name: {'kind', 'options', 'label'}} for every placeholder (first use of a name wins)."""
+    specs = {}
+    for m in PLACEHOLDER_RE.finditer(command or ""):
+        if m.group(1) in specs:
+            continue
+        kind, options = parse_kind(m.group(4))
+        specs[m.group(1)] = {"kind": kind, "options": options, "label": (m.group(3) or "").strip()}
+    return specs
 
 
 def placeholder_labels(command):
@@ -42,9 +74,10 @@ def fill_placeholders(command, values):
 
 class PlaceholderDialog(tk.Toplevel):
     """Prompts for {{name}} values before running a templated command."""
-    def __init__(self, entry_name, placeholders, command=None, labels=None):
+    def __init__(self, entry_name, placeholders, command=None, labels=None, specs=None):
         super().__init__()
         labels = labels or {}
+        specs = specs or {}
         self.result = None
         self.title(f"Run: {entry_name}")
         self.configure(bg=COLOR_BG)
@@ -69,14 +102,37 @@ class PlaceholderDialog(tk.Toplevel):
             caption = f"{labels[name]}  ({name})" if name in labels else name
             tk.Label(self, text=caption, bg=COLOR_BG, fg=COLOR_SUBTEXT, font=FONT_SMALL, anchor="w"
                       ).pack(fill="x", padx=16)
-            var = tk.StringVar(value=default)
-            entry = tk.Entry(self, textvariable=var, width=42, font=FONT_NORMAL, bg=COLOR_PANEL,
-                              fg=COLOR_TEXT, insertbackground=COLOR_TEXT, relief="flat")
-            entry.pack(fill="x", padx=16, pady=(2, 8))
-            entry.bind("<Return>", lambda e: self._confirm())
+            spec = specs.get(name) or {"kind": "text", "options": None}
+            kind, options = spec["kind"], spec["options"]
+            if kind == "choice":
+                var = tk.StringVar(value=default if default in options else options[0])
+                entry = ttk.Combobox(self, textvariable=var, values=options, state="readonly", width=40)
+                entry.pack(fill="x", padx=16, pady=(2, 8))
+            elif kind == "check":
+                var = tk.StringVar(value=options if default.strip().lower() in ("on", "1", "yes", "true") else "")
+                checked = tk.BooleanVar(value=bool(var.get()))
+                tk.Checkbutton(self, text=f"Adds: {options}", variable=checked, bg=COLOR_BG, fg=COLOR_TEXT,
+                               selectcolor=COLOR_PANEL, activebackground=COLOR_BG, activeforeground=COLOR_TEXT,
+                               font=FONT_SMALL, anchor="w",
+                               command=lambda v=var, c=checked, f=options: v.set(f if c.get() else "")
+                               ).pack(fill="x", padx=16, pady=(2, 8))
+                entry = None
+            else:
+                var = tk.StringVar(value=default)
+                row = tk.Frame(self, bg=COLOR_BG)
+                row.pack(fill="x", padx=16, pady=(2, 8))
+                entry = tk.Entry(row, textvariable=var, width=34 if kind in ("file", "folder") else 42,
+                                 font=FONT_NORMAL, bg=COLOR_PANEL, fg=COLOR_TEXT, insertbackground=COLOR_TEXT,
+                                 relief="flat")
+                entry.pack(side="left", fill="x", expand=True)
+                entry.bind("<Return>", lambda e: self._confirm())
+                if kind in ("file", "folder"):
+                    tk.Button(row, text="Browse...", command=lambda v=var, k=kind: self._browse(v, k),
+                              bg=COLOR_PANEL, fg=COLOR_TEXT, relief="flat", font=FONT_SMALL, padx=8
+                              ).pack(side="left", padx=(6, 0))
             self.vars[name] = var
             var.trace_add("write", lambda *a: self._update_preview())
-            if first_entry is None:
+            if first_entry is None and entry is not None:
                 first_entry = entry
 
         btn_frame = tk.Frame(self, bg=COLOR_BG)
@@ -90,6 +146,11 @@ class PlaceholderDialog(tk.Toplevel):
         if first_entry:
             first_entry.focus_set()
             first_entry.select_range(0, tk.END)
+
+    def _browse(self, var, kind):
+        path = filedialog.askdirectory(parent=self) if kind == "folder" else filedialog.askopenfilename(parent=self)
+        if path:
+            var.set(path)
 
     def _update_preview(self):
         """Shows the command with the typed values filled in, highlighted, and empty boxes as {{name}}."""

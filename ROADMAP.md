@@ -5,6 +5,7 @@ Ordered work list. Update as items ship.
 ## Done
 - UI fits small screens (scrollable dialogs, pinned buttons, main window top bar/columns) - 1.7.0
 - 1.7.0 released (AppImage, exe, macOS dmg)
+- 1.8.5: background services that survive closing the app, dropdown/checkbox/file input boxes
 - 1.8.4: built-in self-test (--selftest / Settings), standalone app-menu shortcuts (Linux), Import Vault crash fix
 - 1.8.3: sturdier loading of damaged vault/settings files, exact schedule windows, safer AI-assistant (MCP) limits, terminal launch fixes for the installed builds
 - 1.8.2: faster-starting Linux builds (unpacked folder); fixes for lost saves, Silent-run hangs, double launches and the terminal launch

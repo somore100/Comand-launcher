@@ -27,7 +27,7 @@ from datetime import datetime
 from .config import APP_NAME, APP_VERSION
 from .data import app_config_dir, load_data
 from .execution import is_program_path, program_command, resolve_exec_command
-from .placeholders import PLACEHOLDER_RE, extract_placeholders, fill_placeholders, placeholder_labels
+from .placeholders import PLACEHOLDER_RE, extract_placeholders, fill_placeholders, placeholder_labels, placeholder_specs
 from .runstatus import read_run_log_tail, read_run_status
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -98,15 +98,31 @@ def find_entry(entries, ref):
     raise ToolError(f"No allowed entry called '{ref}'. Use list_entries to see what is available.")
 
 
+def _describe_input(name, default, label, spec):
+    info = {"name": name, "default": default, "label": label}
+    if spec and spec["kind"] == "choice":
+        info.update(type="choice", choices=spec["options"])
+    elif spec and spec["kind"] == "check":
+        info.update(type="checkbox", flag=spec["options"], note="pass true to add the flag, false to leave it out")
+    elif spec and spec["kind"] in ("file", "folder"):
+        info.update(type=spec["kind"])
+    return info
+
+
+_TRUE = {"true", "yes", "on", "1"}
+_FALSE = {"false", "no", "off", "0", ""}
+
+
 def describe_entry(entry):
     inputs = extract_placeholders(entry.get("command", "")) if entry.get("entry_type") != "routine" else []
     labels = placeholder_labels(entry.get("command", ""))
+    specs = placeholder_specs(entry.get("command", ""))
     return {
         "id": entry["id"],
         "name": entry["name"],
         "category": entry.get("category", ""),
         "type": entry.get("entry_type", "command"),
-        "inputs": [{"name": n, "default": d, "label": labels.get(n, "")} for n, d in inputs],
+        "inputs": [_describe_input(n, d, labels.get(n, ""), specs.get(n)) for n, d in inputs],
         "scheduled": bool(entry.get("schedule_enabled")),
     }
 
@@ -157,9 +173,30 @@ def check_inputs(entry, inputs):
         raise ToolError(f"Unknown input(s): {', '.join(sorted(unknown))}. This entry takes: "
                         f"{', '.join(sorted(names)) or 'no inputs'}.")
     values = {}
+    specs = placeholder_specs(entry.get("command", ""))
     for name, default in wanted:
+        spec = specs.get(name) or {"kind": "text", "options": None}
         if name not in inputs:
-            values[name] = default  # the user's own default is trusted
+            # the user's own default is trusted
+            if spec["kind"] == "choice":
+                default = default if default in spec["options"] else spec["options"][0]
+            elif spec["kind"] == "check":
+                default = spec["options"] if default.strip().lower() in _TRUE else ""
+            values[name] = default
+            continue
+        if spec["kind"] == "choice":
+            if str(inputs[name]) not in spec["options"]:
+                raise ToolError(f"'{name}' must be one of: {', '.join(spec['options'])}.")
+            values[name] = str(inputs[name])
+            continue
+        if spec["kind"] == "check":
+            word = str(inputs[name]).strip().lower()
+            if word in _TRUE or str(inputs[name]) == spec["options"]:
+                values[name] = spec["options"]
+            elif word in _FALSE:
+                values[name] = ""
+            else:
+                raise ToolError(f"'{name}' is a checkbox: pass true or false.")
             continue
         value = str(inputs[name])
         if "\\" in value or value.startswith("/") or ".." in re.split(r"[/\\]", value):

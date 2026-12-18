@@ -182,11 +182,32 @@ def check_stop(work):
 
 
 def check_input_boxes(work):
-    from .placeholders import extract_placeholders, fill_placeholders
-    command = 'echo "{{who:world|Who?}}"'
-    assert extract_placeholders(command) == [("who", "world")], "input box not recognised"
-    assert fill_placeholders(command, {"who": "there"}) == 'echo "there"', "value not filled in"
-    return "found and filled"
+    from .placeholders import extract_placeholders, fill_placeholders, placeholder_specs
+    command = 'echo "{{who:world|Who?}}" {{m|Mode|choice:a,b}} {{d||check:--dry}}'
+    assert [n for n, _ in extract_placeholders(command)] == ["who", "m", "d"], "input boxes not recognised"
+    specs = placeholder_specs(command)
+    assert specs["m"]["kind"] == "choice" and specs["d"]["options"] == "--dry", "box kinds not recognised"
+    assert fill_placeholders(command, {"who": "there", "m": "b", "d": ""}) == 'echo "there" b ', "not filled in"
+    return "text, dropdown and checkbox boxes found and filled"
+
+
+def check_service_survives_restart(work):
+    """A background job must keep going and be found again when the window that started it is gone."""
+    if is_windows():
+        raise Skip("POSIX only")
+    from . import background
+    from .terminals import run_entry
+    entry = _entry(command="sleep 60", run_mode="silent", name="service")
+    run_entry(entry, log=lambda _m: None)
+    try:
+        assert background.is_running(entry["id"]), "not running"
+        background._PROCS.clear()  # as after a restart: only the pid file remains
+        assert background.is_running(entry["id"]), "not found again from its pid file"
+        assert background.stop(entry["id"]) == 1, "could not be stopped"
+        assert _wait_for(lambda: not background.is_running(entry["id"]), 10), "still running after Stop"
+    finally:
+        background.stop(entry["id"])
+    return "kept running without its window, found again, stopped"
 
 
 def check_child_environment(work):
@@ -312,6 +333,7 @@ CHECKS = [
     ("Working directory", check_working_directory, False),
     ("Script file", check_script_file, False),
     ("Stop button", check_stop, False),
+    ("Background service", check_service_survives_restart, False),
     ("Input boxes", check_input_boxes, False),
     ("Environment of started programs", check_child_environment, False),
     ("Schedules", check_scheduler, False),

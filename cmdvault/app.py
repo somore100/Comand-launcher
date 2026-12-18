@@ -24,6 +24,7 @@ from .hotkeys import build_tray_image
 from .instance import acquire_single_instance_lock, release_single_instance_lock
 from .placeholders import extract_placeholders
 from .platform_utils import is_mac, is_windows
+from . import background
 from . import schedule_spec
 from . import shortcuts
 from .scheduling import set_entry_schedule
@@ -78,6 +79,8 @@ class CommandVault(tk.Tk):
         self._seen_run_status = {}
         self._poll_run_status()
         self._poll_running()
+        if os.name != "nt":
+            background.adopt(self.data["commands"], self._log)  # jobs an earlier window left running
 
         self.protocol("WM_DELETE_WINDOW", self._on_close_request)
         self._rebuild_hotkey_listener()
