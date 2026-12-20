@@ -12,6 +12,7 @@ from tkinter import ttk
 from .compat import HAVE_PYNPUT, HAVE_PYSTRAY
 from .autostart import app_autostart_enabled, set_app_autostart, set_entry_autostart
 from .scheduling import set_entry_schedule
+from .about_dialog import AboutDialog
 from .config import APP_NAME, APP_VERSION, FEEDBACK_RELAY_TOKEN, FEEDBACK_RELAY_URL, GITHUB_REPO, SUPPORT_EMAIL
 from .feedback import FeedbackConfig
 from .mcp_server import client_config_snippet
@@ -208,6 +209,11 @@ class SettingsDialog(tk.Toplevel):
 
         tk.Frame(body, bg=COLOR_PANEL, height=1).pack(fill="x", padx=16, pady=(0, 14))
 
+        tk.Label(body, text="About", bg=COLOR_BG, fg=COLOR_TEXT, font=FONT_HEADING
+                 ).pack(anchor="w", padx=16, pady=(16, 4))
+        tk.Button(body, text=f"About Command Vault (v{APP_VERSION})", command=self._show_about, bg=COLOR_PANEL,
+                  fg=COLOR_TEXT, relief="flat", font=FONT_SMALL, padx=10, pady=4).pack(anchor="w", padx=16)
+
         tk.Label(body, text="Self-test", bg=COLOR_BG, fg=COLOR_TEXT, font=FONT_HEADING
                  ).pack(anchor="w", padx=16, pady=(16, 4))
         tk.Button(body, text="Run self-test", command=self._run_self_test, bg=COLOR_PANEL,
@@ -267,6 +273,9 @@ class SettingsDialog(tk.Toplevel):
         tk.Button(scroll.footer, text="Close", command=self.destroy, bg=COLOR_PANEL, fg=COLOR_TEXT,
                   relief="flat", padx=14, pady=4).pack(pady=(8, 12))
         fit_dialog(self, master)
+
+    def _show_about(self):
+        AboutDialog(self, self.master_app._open_url)
 
     def _run_self_test(self):
         """Runs the built-in checks in a separate, sandboxed copy of the app and shows the report."""

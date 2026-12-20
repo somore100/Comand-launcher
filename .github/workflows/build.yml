@@ -80,11 +80,24 @@ jobs:
             packaging/command-vault.desktop > pkgroot/usr/share/applications/command-vault.desktop
           install -m644 packaging/icon.png pkgroot/usr/share/icons/hicolor/256x256/apps/command-vault.png
           for T in deb rpm pacman; do
-            fpm -s dir -t "$T" -n command-vault -v "$VERSION" --architecture x86_64 \
+            # RPM only: without this the package owns /usr/lib/.build-id/... links. The PyInstaller bootloader has
+            # the same build ID in every app that uses it, so two such RPMs refused to install side by side.
+            EXTRA=()
+            if [ "$T" = rpm ]; then EXTRA=(--rpm-rpmbuild-define "_build_id_links none"); fi
+            fpm -s dir -t "$T" -n command-vault -v "$VERSION" --architecture x86_64 "${EXTRA[@]}" \
               --description "Command Vault: launcher for commands, scripts and bots" \
               --url "https://github.com/somore100/Comand-launcher" -C pkgroot .
           done
           ls -l *.deb *.rpm *.pkg.tar.*
+
+      - name: Check the RPM owns no build-id links
+        run: |
+          files=$(rpm -qlp ./*.rpm)
+          if grep -F '.build-id' <<<"$files"; then
+            echo "::error::The RPM lists build-id paths; it would conflict with other PyInstaller apps."
+            exit 1
+          fi
+          echo "No build-id paths in the RPM ($(wc -l <<<"$files") files listed)."
 
       - name: Upload Linux package artifacts
         uses: actions/upload-artifact@v5

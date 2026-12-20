@@ -74,6 +74,8 @@ def test_other_dialogs(root, tmp_path):
     _build(root, lambda: FeedbackDialog(root, fb.FeedbackConfig("App", "1.0", "a@b.c", github_repo="o/r")))
     _build(root, lambda: AutomationHelpDialog(root))
     _build(root, lambda: BulkAddDialog(root, ["Uncategorized"]))
+    from cmdvault.about_dialog import AboutDialog
+    _build(root, lambda: AboutDialog(root, lambda url: None))
 
 
 def test_dialogs_can_be_resized_and_keep_their_minimum(root):

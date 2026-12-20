@@ -2,6 +2,16 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.8.6 - 2026-12-20
+
+### Added
+
+* Settings > About: the version, how this copy is running, what the app is, and a link to the project page.
+
+### Fixed
+
+* The Fedora/RHEL `.rpm` could not be installed next to other apps built with PyInstaller (a "file conflicts" error on `/usr/lib/.build-id/...`). The package no longer contains build-id links, and the release build fails if it ever does again.
+
 ## 1.8.5 - 2026-12-18
 
 ### Added
