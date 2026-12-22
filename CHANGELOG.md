@@ -2,6 +2,12 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+
+* `command-vault --run NAME` and `--list`: run a saved entry from a script, a terminal or another program. Input boxes are filled with `--set name=value`, output and exit code come back to the caller, and values are checked so they can't inject shell syntax (`--raw` to override).
+
 ## 1.8.6 - 2026-12-20
 
 ### Added

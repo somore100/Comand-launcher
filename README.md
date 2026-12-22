@@ -217,6 +217,17 @@ class node_store,node_config,node_hotkeys,node_runstatus,node_feedback,node_os t
 
 Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the app and the tests. Testing on Windows and macOS, and on other Linux desktops, is especially valuable.
 
+## Use it from scripts and other programs
+
+Command Vault can be the one place your commands live, used by you, your schedule, an AI assistant and other programs:
+
+```bash
+command-vault --list
+command-vault --run "Backup" --set folder=docs --set dry=true
+```
+
+The entry's output and exit code come back to the caller; exit code 2 means the request was refused (unknown entry, bad value). Input boxes are never prompted for: give them with `--set`, or their defaults are used. Values are checked so a program passing them on can't add shell syntax (`--raw` turns that off for your own use). From source use `python3 main.py --run ...`; on Windows the packaged app has no console, so only the exit code is returned.
+
 ## Self-test
 
 Any build can check itself. It uses a temporary folder, so your entries are not touched:

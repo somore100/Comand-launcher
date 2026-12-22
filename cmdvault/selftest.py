@@ -290,6 +290,19 @@ def check_single_instance(work):
     return "a second copy is refused"
 
 
+def check_command_line(work):
+    from .data import save_data
+    entry = _entry(name="From a script", command='echo "got {{word:x}}"')
+    save_data({"categories": [], "commands": [entry], "settings": {}})
+    res = subprocess.run(_relaunch_argv() + ["--run", "From a script", "--set", "word=hello"],
+                         capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
+                         env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"))
+    assert res.returncode == 0, f"exit code {res.returncode}: {res.stderr.strip()[-300:]}"
+    if not (is_windows() and getattr(sys, "frozen", False)):  # a windowed Windows build has no output
+        assert "got hello" in res.stdout, f"unexpected output: {res.stdout!r}"
+    return "another process ran an entry by name and got its output"
+
+
 def check_ai_server(work):
     from . import mcp_server as mcp
     data = {"commands": [_entry(name="hello", command="echo from-ai", ai_allowed=True),
@@ -338,6 +351,7 @@ CHECKS = [
     ("Environment of started programs", check_child_environment, False),
     ("Schedules", check_scheduler, False),
     ("Single instance", check_single_instance, False),
+    ("Command line (--run)", check_command_line, False),
     ("AI assistant server", check_ai_server, False),
     ("App shortcuts", check_shortcut, False),
     ("Main window", check_windows_build, True),
