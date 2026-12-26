@@ -303,6 +303,34 @@ def check_command_line(work):
     return "another process ran an entry by name and got its output"
 
 
+def check_local_api(work):
+    import threading
+    import urllib.error
+    import urllib.request
+    from . import api
+    from .data import save_data
+    entry = _entry(name="over http", command="echo from-api", api_allowed=True)
+    save_data({"categories": [], "commands": [entry], "settings": {}})
+    server = api.make_server(0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_address[1]}/v1/run"
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never via a proxy
+        body = json.dumps({"entry": "over http"}).encode()
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {server.token}"}
+        with opener.open(urllib.request.Request(url, body, headers), timeout=30) as res:
+            assert "from-api" in json.load(res)["output"], "wrong output"
+        try:
+            opener.open(urllib.request.Request(url, body, {"Content-Type": "application/json"}), timeout=30)
+            raise AssertionError("a request without the token was accepted")
+        except urllib.error.HTTPError as e:
+            assert e.code == 401, f"expected 401, got {e.code}"
+    finally:
+        server.shutdown()
+        server.server_close()
+    return "runs an allowed entry over HTTP and refuses callers without the token"
+
+
 def check_ai_server(work):
     from . import mcp_server as mcp
     data = {"commands": [_entry(name="hello", command="echo from-ai", ai_allowed=True),
@@ -352,6 +380,7 @@ CHECKS = [
     ("Schedules", check_scheduler, False),
     ("Single instance", check_single_instance, False),
     ("Command line (--run)", check_command_line, False),
+    ("Local API", check_local_api, False),
     ("AI assistant server", check_ai_server, False),
     ("App shortcuts", check_shortcut, False),
     ("Main window", check_windows_build, True),

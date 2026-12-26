@@ -5,6 +5,7 @@ Ordered work list. Update as items ship.
 ## Done
 - UI fits small screens (scrollable dialogs, pinned buttons, main window top bar/columns) - 1.7.0
 - 1.7.0 released (AppImage, exe, macOS dmg)
+- 1.9.0: local API for other programs, --run and --list command line
 - 1.8.6: About box; the .rpm no longer conflicts with other PyInstaller apps
 - 1.8.5: background services that survive closing the app, dropdown/checkbox/file input boxes
 - 1.8.4: built-in self-test (--selftest / Settings), standalone app-menu shortcuts (Linux), Import Vault crash fix

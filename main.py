@@ -40,6 +40,10 @@ if __name__ == "__main__":
         # Run an entry from a script or another program (see cmdvault/cli.py).
         from cmdvault.cli import main as cli
         sys.exit(cli(sys.argv[1:]))
+    if sys.argv[1:2] == ["--api"]:
+        # Local web API for other programs on this computer (see cmdvault/api.py).
+        from cmdvault.api import main as api
+        sys.exit(api(sys.argv[1:]))
     if "--selftest" in sys.argv[1:]:
         # Built-in check of the real functionality, in a throw-away home folder (see cmdvault/selftest.py).
         from cmdvault.selftest import main as selftest

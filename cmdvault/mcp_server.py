@@ -77,11 +77,11 @@ class ToolError(Exception):
 _ELEVATION_RE = re.compile(r"(?<![\w./-])(sudo|pkexec|doas)(?![\w-])")
 
 
-def allowed_entries(data):
+def allowed_entries(data, flag="ai_allowed"):
     """Entries the user opted in. Entries that need admin rights are never exposed, and neither are entries
     whose command calls sudo/pkexec/doas by hand (the admin setting is only 'off' for those)."""
     return [e for e in data.get("commands", [])
-            if e.get("ai_allowed") and e.get("admin_mode", "off") == "off"
+            if e.get(flag) and e.get("admin_mode", "off") == "off"
             and not _ELEVATION_RE.search(e.get("command", ""))]
 
 

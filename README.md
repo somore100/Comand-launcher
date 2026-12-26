@@ -228,6 +228,26 @@ command-vault --run "Backup" --set folder=docs --set dry=true
 
 The entry's output and exit code come back to the caller; exit code 2 means the request was refused (unknown entry, bad value). Input boxes are never prompted for: give them with `--set`, or their defaults are used. Values are checked so a program passing them on can't add shell syntax (`--raw` turns that off for your own use). From source use `python3 main.py --run ...`; on Windows the packaged app has no console, so only the exit code is returned.
 
+## Local API for other programs
+
+Other programs on the same computer can run entries over HTTP. It is off until you start it, and it only shows entries where you ticked **Let other programs run this entry** (Edit > AI assistants and other programs).
+
+```bash
+command-vault --api                 # listens on http://127.0.0.1:8737 until stopped
+command-vault --api --show-token    # the secret every request needs
+```
+
+```bash
+TOKEN=$(command-vault --api --show-token)
+curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8737/v1/entries
+curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"entry": "Backup", "inputs": {"folder": "docs"}}' http://127.0.0.1:8737/v1/run
+```
+
+`GET /v1/last-run?entry=NAME` returns the last recorded background or scheduled run. To keep the API running, make a Silent entry with the command `command-vault --api` and tick its startup option.
+
+It listens on 127.0.0.1 only, refuses requests that come from web pages, never exposes entries that need administrator rights, limits output and run time, and logs each run to `api-log.txt`. Anyone who has the token can run your allowed entries, so treat it like a password. Input values are checked as for AI assistants (no shell characters, no absolute or `..` paths).
+
 ## Self-test
 
 Any build can check itself. It uses a temporary folder, so your entries are not touched:

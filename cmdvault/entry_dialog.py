@@ -579,10 +579,16 @@ class EntryDialog(tk.Toplevel):
 
         # AI access (Model Context Protocol server)
         self.ai_var = tk.BooleanVar(value=bool(entry.get("ai_allowed", False)) if entry else False)
-        sec_ai = CollapsibleSection(body, "AI assistants", "")
+        sec_ai = CollapsibleSection(body, "AI assistants and other programs", "")
         sec_ai.grid(row=19, column=0, columnspan=2, sticky="we", padx=16, pady=(6, 10))
-        self.ai_var.trace_add("write", lambda *_: sec_ai.set_summary("Allowed" if self.ai_var.get() else "Off"))
-        sec_ai.set_summary("Allowed" if self.ai_var.get() else "Off")
+        self.api_var = tk.BooleanVar(value=bool(entry.get("api_allowed", False)) if entry else False)
+
+        def show_access(*_):
+            names = [n for n, v in (("AI", self.ai_var), ("API", self.api_var)) if v.get()]
+            sec_ai.set_summary(" + ".join(names) + " allowed" if names else "Off")
+        self.ai_var.trace_add("write", show_access)
+        self.api_var.trace_add("write", show_access)
+        show_access()
         tk.Checkbutton(sec_ai.content, text="Let AI assistants run this entry (through the MCP server)",
                        variable=self.ai_var, bg=COLOR_BG, fg=COLOR_TEXT, selectcolor=COLOR_PANEL,
                        activebackground=COLOR_BG, activeforeground=COLOR_TEXT, font=FONT_SMALL).pack(anchor="w")
@@ -591,6 +597,15 @@ class EntryDialog(tk.Toplevel):
                       "\"command-vault --mcp\" (see Settings). It can run them and read their output, never edit "
                       "or delete anything. Entries with administrator rights are never exposed. Every AI run is "
                       "logged to mcp-log.txt.",
+                 bg=COLOR_BG, fg=COLOR_SUBTEXT, font=("Segoe UI", 8), wraplength=380, justify="left"
+                 ).pack(anchor="w", pady=(4, 0))
+        tk.Checkbutton(sec_ai.content, text="Let other programs run this entry (through the local API)",
+                       variable=self.api_var, bg=COLOR_BG, fg=COLOR_TEXT, selectcolor=COLOR_PANEL,
+                       activebackground=COLOR_BG, activeforeground=COLOR_TEXT, font=FONT_SMALL
+                       ).pack(anchor="w", pady=(8, 0))
+        tk.Label(sec_ai.content,
+                 text="Off by default. Works only while you run \"command-vault --api\", only from this computer, "
+                      "and only with your secret token.",
                  bg=COLOR_BG, fg=COLOR_SUBTEXT, font=("Segoe UI", 8), wraplength=380, justify="left"
                  ).pack(anchor="w", pady=(4, 0))
 
@@ -847,6 +862,7 @@ class EntryDialog(tk.Toplevel):
             "routine": self.routine if is_routine else {},
             "browser_profile_dir": self.browser_profile_dir_var.get().strip(),
             "ai_allowed": bool(self.ai_var.get()),
+            "api_allowed": bool(self.api_var.get()),
             "admin_mode": admin_mode,
             "admin_rule_hash": self.entry.get("admin_rule_hash", "") if self.entry else "",
         }

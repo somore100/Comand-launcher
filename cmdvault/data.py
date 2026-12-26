@@ -210,13 +210,13 @@ def strip_persistence(data):
     custom browser-profile folders -- so nothing starts without the user turning it on."""
     for cmd in data.get("commands", []):
         cmd.update(autostart=False, schedule_enabled=False, hotkey_display="", hotkey_pynput="",
-                   ai_allowed=False, admin_mode="off", admin_rule_hash="", browser_profile_dir="")
+                   ai_allowed=False, api_allowed=False, admin_mode="off", admin_rule_hash="", browser_profile_dir="")
     return data
 
 
 _TEXT_FIELDS = {"working_dir": "", "category": UNCATEGORIZED, "icon": DEFAULT_ICON, "hotkey_display": "",
                 "hotkey_pynput": "", "browser_profile_dir": "", "admin_rule_hash": ""}
-_FLAG_FIELDS = ("autostart", "schedule_enabled", "browser_profile", "ai_allowed")
+_FLAG_FIELDS = ("autostart", "schedule_enabled", "browser_profile", "ai_allowed", "api_allowed")
 _CHOICES = {"admin_mode": ("off", "ask", "remember")}  # anything else must not mean "elevated"
 _STRING_CHOICES = {"run_mode": "terminal", "entry_type": "command"}  # unknown text is kept, other types are not
 
@@ -308,6 +308,7 @@ def _normalize_vault_data(raw):
         cmd.setdefault("browser_profile_dir", "")  # "" = default per-entry folder
         cmd.setdefault("routine", {})  # {"steps": [...], "show_browser": bool} for entry_type "routine"
         cmd.setdefault("ai_allowed", False)  # may AI assistants run this through the MCP server?
+        cmd.setdefault("api_allowed", False)  # may other programs run this through the local API?
         cmd.setdefault("admin_mode", "off")  # off | ask | remember (sudo handling)
         cmd.setdefault("admin_rule_hash", "")  # hash of the installed sudoers rule
     return raw
@@ -403,6 +404,7 @@ def _blank_entry(name="", command=""):
         "browser_profile_dir": "",
         "routine": {},
         "ai_allowed": False,
+        "api_allowed": False,
         "admin_mode": "off",
         "admin_rule_hash": "",
     }

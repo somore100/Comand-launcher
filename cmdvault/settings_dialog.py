@@ -514,7 +514,7 @@ class SettingsDialog(tk.Toplevel):
         new_n = len(imported.get("commands", []))
         armed = sum(1 for e in imported.get("commands", [])
                     if e.get("autostart") or e.get("schedule_enabled") or e.get("hotkey_pynput")
-                    or e.get("ai_allowed") or e.get("admin_mode", "off") != "off")
+                    or e.get("ai_allowed") or e.get("api_allowed") or e.get("admin_mode", "off") != "off")
         strip_persistence(imported)
         note = (f"\n\n{armed} of them were set to start at login, run on a schedule, use a hotkey, "
                 "be run by AI assistants or run with administrator rights. Those settings are switched "
