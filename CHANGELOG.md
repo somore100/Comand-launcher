@@ -2,6 +2,12 @@
 
 All notable changes to Command Vault are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.9.1 - 2026-12-27
+
+### Fixed
+
+* "Browse" buttons and some pop-up messages in the Edit and Settings windows could open behind that window, leaving the app looking frozen.
+
 ## 1.9.0 - 2026-12-26
 
 ### Added

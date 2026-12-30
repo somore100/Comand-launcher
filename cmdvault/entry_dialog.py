@@ -226,16 +226,16 @@ class InsertPlaceholderDialog(tk.Toplevel):
     def _confirm(self):
         name = self.name_var.get().strip()
         if not re.fullmatch(r"\w+", name or ""):
-            messagebox.showwarning("Invalid name", "Use letters, numbers, and underscores only (no spaces).")
+            messagebox.showwarning("Invalid name", "Use letters, numbers, and underscores only (no spaces).", parent=self)
             return
         bad = [c for c in "{}|" if c in self.label_var.get() or c in self.default_var.get()
                or c in self.options_var.get()]
         if bad:
-            messagebox.showwarning("Invalid text", "The question, default and options can't contain { } or |.")
+            messagebox.showwarning("Invalid text", "The question, default and options can't contain { } or |.", parent=self)
             return
         spec = self._kind_spec()
         if spec in ("choice:", "check:"):
-            messagebox.showwarning("Missing options", "Fill in the choices (or the flag) for this kind of box.")
+            messagebox.showwarning("Missing options", "Fill in the choices (or the flag) for this kind of box.", parent=self)
             return
         self.result = (name, self.default_var.get().strip(), self.label_var.get().strip(), spec)
         self.destroy()
@@ -659,7 +659,7 @@ class EntryDialog(tk.Toplevel):
         conflicts = self.master._all_used_hotkeys(exclude_pynput=self.entry_hotkey_pynput or None)
         if pynput_string in conflicts:
             messagebox.showwarning("Already in use", f"{display_string} is already assigned to "
-                                                        f"{conflicts[pynput_string]}. Pick a different combo.")
+                                                        f"{conflicts[pynput_string]}. Pick a different combo.", parent=self)
             return
 
         self.entry_hotkey_pynput = pynput_string
@@ -722,11 +722,11 @@ class EntryDialog(tk.Toplevel):
 
     def _browse_command(self):
         if self.type_var.get() == "appimage" and is_mac():
-            path = filedialog.askdirectory(title="Select an app (.app)", initialdir="/Applications")
+            path = filedialog.askdirectory(parent=self, title="Select an app (.app)", initialdir="/Applications")
             if not path:
-                path = filedialog.askopenfilename(title="Or select a program file")
+                path = filedialog.askopenfilename(parent=self, title="Or select a program file")
         else:
-            path = filedialog.askopenfilename(title="Select a script or program")
+            path = filedialog.askopenfilename(parent=self, title="Select a script or program")
         if path:
             self.command_text.delete("1.0", tk.END)
             self.command_text.insert("1.0", path)
@@ -768,12 +768,12 @@ class EntryDialog(tk.Toplevel):
         self.command_text.focus_set()
 
     def _browse_dir(self):
-        path = filedialog.askdirectory(title="Select working directory")
+        path = filedialog.askdirectory(parent=self, title="Select working directory")
         if path:
             self.wd_var.set(path)
 
     def _browse_browser_profile(self):
-        path = filedialog.askdirectory(title="Select browser profile folder")
+        path = filedialog.askdirectory(parent=self, title="Select browser profile folder")
         if path:
             self.browser_profile_dir_var.set(path)
 
@@ -786,11 +786,11 @@ class EntryDialog(tk.Toplevel):
             "browser_profile_dir": self.browser_profile_dir_var.get(),
         }
         if not probe["id"] and not probe["browser_profile_dir"].strip():
-            messagebox.showinfo("Browser profile", "Nothing to reset yet \u2014 save this entry first.")
+            messagebox.showinfo("Browser profile", "Nothing to reset yet \u2014 save this entry first.", parent=self)
             return
         path = browser_profile_path(probe)
         if not os.path.isdir(path):
-            messagebox.showinfo("Browser profile", "No saved profile exists yet.")
+            messagebox.showinfo("Browser profile", "No saved profile exists yet.", parent=self)
             return
         if not messagebox.askyesno(
                 "Reset browser profile",
@@ -822,7 +822,7 @@ class EntryDialog(tk.Toplevel):
                 return
             command = rt.routine_command(self.entry_id)
         elif not name or not command.strip():
-            messagebox.showwarning("Missing info", "Name and Command/Path are both required.")
+            messagebox.showwarning("Missing info", "Name and Command/Path are both required.", parent=self)
             return
         admin_mode = self.admin_var.get() if supports_admin() else ADMIN_OFF
         if admin_mode == ADMIN_REMEMBER:

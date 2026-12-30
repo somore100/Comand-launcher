@@ -324,7 +324,7 @@ class SettingsDialog(tk.Toplevel):
                     self.update_status_var.set(f"{tag} is available.")
                     if messagebox.askyesno("Update available",
                                             f"Command Vault {tag} is available (you have v{APP_VERSION}).\n\n"
-                                            f"Open the release page?"):
+                                            f"Open the release page?", parent=self):
                         self.master_app._open_url(html_url)
                 else:
                     self.update_status_var.set(f"You're on the latest version (v{APP_VERSION}).")
@@ -363,7 +363,7 @@ class SettingsDialog(tk.Toplevel):
         conflicts = self.master_app._all_used_hotkeys(exclude_pynput=current)
         if pynput_string in conflicts:
             messagebox.showwarning("Already in use", f"{display_string} is already assigned to "
-                                                        f"{conflicts[pynput_string]}. Pick a different combo.")
+                                                        f"{conflicts[pynput_string]}. Pick a different combo.", parent=self)
             return
 
         cfg = _load_config()
@@ -408,13 +408,13 @@ class SettingsDialog(tk.Toplevel):
         pref, template = self._current_terminal_pref()
         if pref == "custom" and "%CMD%" not in template:
             messagebox.showwarning("Missing %CMD%", "Your custom command needs a %CMD% placeholder for where "
-                                                       "the actual command gets inserted.")
+                                                       "the actual command gets inserted.", parent=self)
             return
         cfg = _load_config()
         cfg["preferred_terminal"] = pref
         cfg["custom_terminal_template"] = template
         _save_config(cfg)
-        messagebox.showinfo("Saved", "Terminal preference saved.")
+        messagebox.showinfo("Saved", "Terminal preference saved.", parent=self)
 
     def _test_terminal(self):
         pref, template = self._current_terminal_pref()
@@ -434,28 +434,28 @@ class SettingsDialog(tk.Toplevel):
         try:
             set_app_autostart(self.autostart_var.get())
         except NotImplementedError as e:
-            messagebox.showwarning("Not supported", str(e))
+            messagebox.showwarning("Not supported", str(e), parent=self)
             self.autostart_var.set(app_autostart_enabled())
 
     def _change_folder(self):
-        new_dir = filedialog.askdirectory(title="Choose folder to store Command Vault's data",
+        new_dir = filedialog.askdirectory(parent=self, title="Choose folder to store Command Vault's data",
                                            initialdir=get_data_dir())
         if not new_dir:
             return
         try:
             set_data_dir(new_dir)
         except OSError as e:
-            messagebox.showerror("Couldn't change folder", str(e))
+            messagebox.showerror("Couldn't change folder", str(e), parent=self)
             return
         self.path_var.set(get_data_dir())
         self.master_app.data = load_data()
         self.master_app._refresh_categories()
         self.master_app._refresh_list()
-        messagebox.showinfo("Data folder updated", f"Command Vault now stores its data in:\n{new_dir}")
+        messagebox.showinfo("Data folder updated", f"Command Vault now stores its data in:\n{new_dir}", parent=self)
 
     def _export_vault(self):
         default_name = f"command-vault-backup-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
-        path = filedialog.asksaveasfilename(
+        path = filedialog.asksaveasfilename(parent=self,
             title="Export Command Vault", defaultextension=".json", initialfile=default_name,
             filetypes=[("JSON files", "*.json"), ("All files", "*.*")])
         if not path:
@@ -468,10 +468,10 @@ class SettingsDialog(tk.Toplevel):
             with open(path, "w") as f:
                 json.dump(self.master_app.data, f, indent=4)
         except OSError as e:
-            messagebox.showerror("Export failed", str(e))
+            messagebox.showerror("Export failed", str(e), parent=self)
             return
         n = len(self.master_app.data.get("commands", []))
-        messagebox.showinfo("Vault exported", f"Exported {n} command{'s' if n != 1 else ''} to:\n{path}")
+        messagebox.showinfo("Vault exported", f"Exported {n} command{'s' if n != 1 else ''} to:\n{path}", parent=self)
 
     def _remove_all_rules(self):
         if not messagebox.askyesno("Remove rules", "Remove every Command Vault 'Don't ask' rule from this "
@@ -492,7 +492,7 @@ class SettingsDialog(tk.Toplevel):
             messagebox.showwarning("Not removed", msg, parent=self)
 
     def _import_vault(self):
-        path = filedialog.askopenfilename(title="Import Command Vault",
+        path = filedialog.askopenfilename(parent=self, title="Import Command Vault",
                                            filetypes=[("JSON files", "*.json"), ("All files", "*.*")])
         if not path:
             return
@@ -500,14 +500,14 @@ class SettingsDialog(tk.Toplevel):
             with open(path, "r") as f:
                 raw = json.load(f)
         except (json.JSONDecodeError, OSError, UnicodeDecodeError) as e:
-            messagebox.showerror("Import failed", f"Couldn't read that file as a Command Vault export:\n{e}")
+            messagebox.showerror("Import failed", f"Couldn't read that file as a Command Vault export:\n{e}", parent=self)
             return
 
         try:
             imported = _normalize_vault_data(raw)
         except (AttributeError, TypeError):
             # e.g. valid JSON but not an object/list shaped like a vault
-            messagebox.showerror("Import failed", "That file doesn't look like a Command Vault export.")
+            messagebox.showerror("Import failed", "That file doesn't look like a Command Vault export.", parent=self)
             return
 
         current_n = len(self.master_app.data.get("commands", []))
@@ -524,7 +524,7 @@ class SettingsDialog(tk.Toplevel):
             f"This will replace your current vault ({current_n} command{'s' if current_n != 1 else ''}) "
             f"with the {new_n} command{'s' if new_n != 1 else ''} from:\n{path}{note}\n\n"
             "Only import vaults you trust: entries are commands that run on your computer. "
-            "Your current vault will be backed up first. Continue?")
+            "Your current vault will be backed up first. Continue?", parent=self)
         if not proceed:
             return
 
@@ -544,7 +544,7 @@ class SettingsDialog(tk.Toplevel):
         try:
             save_data(imported)
         except OSError as e:
-            messagebox.showerror("Import failed", f"Couldn't write the new vault:\n{e}")
+            messagebox.showerror("Import failed", f"Couldn't write the new vault:\n{e}", parent=self)
             return
 
         # The OS keeps its own per-entry state (startup files, cron lines / scheduled tasks). Clear what
@@ -580,12 +580,12 @@ class SettingsDialog(tk.Toplevel):
         if schedule_failures:
             msg += (f"\n\n{schedule_failures} scheduled entr{'y' if schedule_failures == 1 else 'ies'} "
                     "couldn't be registered with this system's scheduler. Open Edit and Save to retry.")
-        messagebox.showinfo("Vault imported", msg)
+        messagebox.showinfo("Vault imported", msg, parent=self)
         if admin_entries and messagebox.askyesno(
                 "Administrator rights",
                 f"{len(admin_entries)} imported entr{'y is' if len(admin_entries) == 1 else 'ies are'} set to run "
                 "without a password, which has to be approved again on this computer (one system password "
-                "prompt each). Do that now?"):
+                "prompt each). Do that now?", parent=self):
             for entry in admin_entries:
                 self.master_app._apply_admin(entry)
 
